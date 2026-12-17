@@ -19,7 +19,7 @@ export const CAMERA_CONFIG = {
   fov: 50,
   near: 0.25,
   far: 2000,
-  desktopInitialPosition: [-85, 48, -95] as [number, number, number],
+  desktopInitialPosition: [-72, 46, 92] as [number, number, number],
   desktopInitialTarget: [0, 26, 0] as [number, number, number],
-  xrRigInitialPosition: [-45, 0, -55] as [number, number, number],
+  xrRigInitialPosition: [-45, 0, 55] as [number, number, number],
 } as const;

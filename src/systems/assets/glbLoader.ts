@@ -39,6 +39,7 @@ export async function loadLaunchComplexGLB(
     );
   });
 
+  normalizeGLTFMaterials(gltf.scene);
   const metrics = collectSceneMetrics(gltf.scene);
 
   return {
@@ -46,6 +47,26 @@ export async function loadLaunchComplexGLB(
     scene: gltf.scene,
     metrics,
   };
+}
+
+/**
+ * Corrige únicamente canales UV inválidos (texCoord: -1) en tiempo de carga
+ * sin alterar materiales, texturas, geometría ni proporciones del GLB original.
+ */
+function normalizeGLTFMaterials(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      const textures = [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap];
+      for (const tex of textures) {
+        if (tex && tex.channel < 0) {
+          tex.channel = 0;
+        }
+      }
+    }
+  });
 }
 
 function collectSceneMetrics(root: THREE.Object3D): SceneMetrics {

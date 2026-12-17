@@ -1,17 +1,39 @@
+import { useEffect } from 'react';
+import { useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
 export function PadLighting() {
+  const { gl, scene } = useThree();
+
+  useEffect(() => {
+    const pmremGenerator = new THREE.PMREMGenerator(gl);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.75;
+
+    return () => {
+      scene.environment = null;
+      envTarget.dispose();
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+    };
+  }, [gl, scene]);
+
   return (
     <>
-      <ambientLight intensity={0.45} color="#dce7f7" />
-      <hemisphereLight args={['#c8dcff', '#2a3342', 0.65]} />
+      <ambientLight intensity={0.4} color="#dce7f7" />
+      <hemisphereLight args={['#d8e8ff', '#3a4659', 0.85]} />
       <directionalLight
-        position={[90, 140, -70]}
-        intensity={2.1}
-        color="#fff6e8"
+        position={[85, 130, 95]}
+        intensity={2.2}
+        color="#fff8ee"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={10}
-        shadow-camera-far={400}
+        shadow-camera-far={420}
         shadow-camera-left={-120}
         shadow-camera-right={120}
         shadow-camera-top={120}

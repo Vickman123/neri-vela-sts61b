@@ -1,15 +1,19 @@
-# Guía de Pruebas WebXR — Escritorio y Meta Quest 3S
+# Guía de Pruebas y Validación — Escritorio y Meta Quest 3S
 
-## 1. Requisitos de contexto seguro
+## 1. Pruebas realizadas (Integración GLB v17 en Three.js)
 
-La **WebXR Device API** (`navigator.xr`) requiere un contexto seguro (`https://` o `http://localhost`). En pruebas en red local hacia **Meta Quest 3S**, se debe servir mediante HTTPS o túnel seguro (por ejemplo, `adb reverse tcp:5173 tcp:5173` por USB para acceder vía `http://localhost:5173` desde el navegador del visor).
+- **Compilación TypeScript y Vite (`npm run typecheck && npm run build`):** Aprobadas sin errores (`0` errores de tipos, bundle generado en `dist/`).
+- **Carga real del modelo (`/models/neri_vela_sts61b_v17_final_test.glb`):** Verificado en navegador (`http://localhost:5173/`) con indicador en HUD: `GLB cargado · 100 mallas · 91,268 triángulos`, sin errores de consola.
+- **Materiales, IBL y transparencia:**
+  - `RoomEnvironment` + `PMREMGenerator` aplicado a `scene.environment` para reflejos metálicos realistas en `Mat_Steel` (FSS, RSS, MLP-2 y TSM).
+  - Decals (`NASA` Worm en ala y ambos SRB, `Atlantis`, `USA`, banderas y `MLP-2`) renderizados con recorte limpio (`alphaMode: MASK`, `alphaCutoff: 0.45`), sin recuadros opacos.
+  - Normalización preventiva de `texCoord: -1` a canal UV `0` en tiempo de carga sin modificar el `.glb`.
+- **Terreno, escala y orientación:**
+  - Eliminación de z-fighting ocultando el plano/grilla de respaldo cuando `Terrain_Mesh` del GLB está cargado.
+  - Encuadre inicial de cámara ajustado a vista tres cuartos frontal (`[-72, 46, 92]`).
 
-## 2. Verificación de compatibilidad
+## 2. Pruebas pendientes
 
-- En navegadores de escritorio sin visor conectado o sin soporte WebXR, el botón **Entrar en VR** permanece deshabilitado y muestra el estado real reportado por el navegador.
-- En **Meta Quest Browser** (Quest 3S), `isSessionSupported('immersive-vr')` habilita el botón **Entrar en VR**.
-
-## 3. Objetivo de rendimiento
-
-- **Referencia objetivo en Meta Quest 3S:** mínimo `72 FPS` iniciales (buscando `90 FPS` según presupuesto de draw calls y resolución).
-- Las mediciones finales de FPS deberán realizarse directamente en el dispositivo Meta Quest 3S usando *OVR Metrics Tool* o *Meta Quest Developer Hub* una vez incorporado el GLB definitivo.
+- **Sesión inmersiva en Meta Quest 3S:** Verificar `navigator.xr.isSessionSupported('immersive-vr')` directamente en Meta Quest Browser, entrada a VR y renderizado estereoscópico.
+- **Medición de rendimiento en hardware autónomo:** Medir FPS reales (objetivo mínimo `72 FPS`, ideal `90 FPS`) mediante *OVR Metrics Tool* / *Meta Quest Developer Hub*.
+- **Controladores WebXR en hardware real:** Validar rayos de controladores y eventos `select` con mandos Touch Plus de Quest 3S.

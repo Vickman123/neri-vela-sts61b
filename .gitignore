@@ -15,10 +15,6 @@ dist-ssr/
 *.blend2
 *.blend@
 
-# Standalone heavy 3D models (kept as independent assets)
-public/models/*.glb
-public/models/*.gltf
-
 # Environment & secrets
 .env
 .env.*
