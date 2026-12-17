@@ -23,11 +23,11 @@ export function PadLighting() {
 
   return (
     <>
-      <ambientLight intensity={0.35} color="#e2ecfa" />
-      <hemisphereLight args={['#e4effc', '#5c6358', 0.85]} />
+      <ambientLight intensity={0.32} color="#e2ecfa" />
+      <hemisphereLight args={['#cce3ff', '#6b7565', 0.9]} />
       <directionalLight
         position={[85, 130, 95]}
-        intensity={2.0}
+        intensity={1.95}
         color="#fff7eb"
         castShadow
         shadow-mapSize-width={1024}

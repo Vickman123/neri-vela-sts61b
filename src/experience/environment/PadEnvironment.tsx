@@ -1,8 +1,11 @@
 import { useAppStore } from '@/app/store';
+import { AtmosphericSky } from './AtmosphericSky';
+import { CumulusClouds } from './CumulusClouds';
+import { DEFAULT_ENVIRONMENT_CONFIG } from './environmentConfig';
 
 /**
- * Entorno base diurno inspirado en Kennedy Space Center (cielo atmosférico y niebla de horizonte).
- * Oculta el suelo y grilla de referencia cuando el GLB ya aporta Terrain_Mesh para evitar z-fighting.
+ * Entorno atmosférico diurno de Kennedy Space Center (cielo procedural, nubes Cumulus y niebla).
+ * Oculta el plano/grilla de respaldo cuando el GLB aporta Terrain_Mesh para evitar z-fighting.
  */
 export function PadEnvironment() {
   const assetStatus = useAppStore((s) => s.assetStatus);
@@ -10,8 +13,8 @@ export function PadEnvironment() {
 
   return (
     <group name="Pad_Environment">
-      <color attach="background" args={['#9db3c9']} />
-      <fog attach="fog" args={['#9db3c9', 420, 1350]} />
+      <AtmosphericSky config={DEFAULT_ENVIRONMENT_CONFIG} />
+      <CumulusClouds config={DEFAULT_ENVIRONMENT_CONFIG} />
 
       {!hasLoadedTerrain && (
         <>
