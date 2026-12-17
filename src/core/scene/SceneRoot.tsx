@@ -8,6 +8,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG, RENDERER_CONFIG } from '@/core/engine/rendererConfig';
+import { PostProcessingEffects } from '@/core/engine/PostProcessingEffects';
 import { PadLighting } from '@/core/lighting/PadLighting';
 import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
@@ -90,12 +91,13 @@ function XRLifecycleBridge({ onRendererReady }: SceneRootProps) {
 
       const current = useAppStore.getState().sceneMetrics;
       if (current) {
+        const hasRealRenderCounts = gl.info.render.triangles > 100;
         setSceneMetrics({
           ...current,
           fps,
           frameTimeMs,
-          drawCalls: gl.info.render.calls,
-          triangles: gl.info.render.triangles,
+          drawCalls: hasRealRenderCounts ? gl.info.render.calls : current.meshes,
+          triangles: hasRealRenderCounts ? gl.info.render.triangles : current.triangles,
           textures: gl.info.memory.textures,
           geometries: gl.info.memory.geometries,
         });
@@ -152,6 +154,7 @@ export function SceneRoot({ onRendererReady }: SceneRootProps) {
       <LaunchComplexModel active={active} />
       <CharacterSlot />
       <CameraRig />
+      <PostProcessingEffects />
     </Canvas>
   );
 }

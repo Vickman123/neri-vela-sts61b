@@ -13,6 +13,7 @@ import {
   getGroundHeightAt,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
+import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
 
 const PITCH_MIN = THREE.MathUtils.degToRad(-80);
 const PITCH_MAX = THREE.MathUtils.degToRad(84);
@@ -27,6 +28,8 @@ const MOUSE_SENSITIVITY = 0.0021;
 export function FirstPersonControls() {
   const { camera, gl } = useThree();
   const setPointerLocked = useAppStore((s) => s.setPointerLocked);
+  const observationLevel = useAppStore((s) => s.observationLevel);
+  const levelTeleportSeq = useAppStore((s) => s.levelTeleportSeq);
 
   const keysRef = useRef({
     forward: false,
@@ -48,6 +51,16 @@ export function FirstPersonControls() {
     camera.lookAt(...CAMERA_CONFIG.desktopInitialTarget);
     eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
   }, [camera]);
+
+  // Traslado a uno de los 3 niveles de observación (A: Terreno, B: MLP-2, C: Torre FSS)
+  useEffect(() => {
+    if (levelTeleportSeq === 0) return;
+    const def = OBSERVATION_LEVELS[observationLevel];
+    camera.position.set(def.position[0], def.floorY + EXPLORATION_LIMITS.eyeHeight, def.position[2]);
+    camera.lookAt(...def.lookAt);
+    eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
+    velocityRef.current.set(0, 0);
+  }, [levelTeleportSeq, observationLevel, camera]);
 
   useEffect(() => {
     const dom = gl.domElement;
@@ -201,15 +214,17 @@ export function FirstPersonControls() {
         camera.position.z,
         nextX,
         nextZ,
-        state.colliders
+        state.colliders,
+        state.observationLevel
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
     }
 
-    // Altura humana suave sobre el apron de concreto (0.8 m) o terreno exterior (0.0 m)
+    // Altura humana suave según el nivel de observación actual
     const targetEyeY =
-      getGroundHeightAt(camera.position.x, camera.position.z) + EXPLORATION_LIMITS.eyeHeight;
+      getGroundHeightAt(camera.position.x, camera.position.z, state.observationLevel) +
+      EXPLORATION_LIMITS.eyeHeight;
     camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 10, dt);
   });
 

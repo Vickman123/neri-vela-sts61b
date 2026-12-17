@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { SceneMetrics } from '@/app/store';
+import { ensureBoxProjectedUVs, getProceduralPBRSet } from './pbrTextureGenerator';
 
 export interface LoadedGLBResult {
   status: 'loaded' | 'missing';
@@ -67,7 +68,14 @@ export async function loadLaunchComplexGLB(
 function normalizeGLTFMaterials(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
+
+    ensureBoxProjectedUVs(obj.geometry);
+
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const isDecal = obj.name.startsWith('Decal_');
+    obj.castShadow = !isDecal;
+    obj.receiveShadow = !isDecal;
+
     for (const mat of mats) {
       if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
 
@@ -100,9 +108,45 @@ function normalizeGLTFMaterials(root: THREE.Object3D): void {
         mat.transparent = false;
         mat.alphaTest = 0.45;
         mat.needsUpdate = true;
+      } else if (!mat.map) {
+        applyProceduralPBRToFlatMaterial(mat);
       }
     }
   });
+}
+
+function applyProceduralPBRToFlatMaterial(mat: THREE.MeshStandardMaterial): void {
+  let kind: 'concrete' | 'steel' | 'foam' | 'terrain' | 'road' | 'srb' | null = null;
+  let bumpScale = 0.025;
+
+  if (mat.name.includes('Concrete')) {
+    kind = 'concrete';
+    bumpScale = 0.04;
+  } else if (mat.name.includes('Steel') || mat.name.includes('Infrastructure')) {
+    kind = 'steel';
+    bumpScale = 0.02;
+  } else if (mat.name.includes('ExternalTank') || mat.name.includes('Intertank')) {
+    kind = 'foam';
+    bumpScale = 0.035;
+  } else if (mat.name.includes('Terrain')) {
+    kind = 'terrain';
+    bumpScale = 0.05;
+  } else if (mat.name.includes('Road') || mat.name.includes('Crawlerway')) {
+    kind = 'road';
+    bumpScale = 0.045;
+  } else if (mat.name.includes('SRB_White')) {
+    kind = 'srb';
+    bumpScale = 0.012;
+  }
+
+  if (!kind) return;
+
+  const pbr = getProceduralPBRSet(kind);
+  mat.map = pbr.map;
+  mat.roughnessMap = pbr.roughnessMap;
+  mat.bumpMap = pbr.bumpMap;
+  mat.bumpScale = bumpScale;
+  mat.needsUpdate = true;
 }
 
 function collectSceneMetrics(root: THREE.Object3D, loadTimeMs: number): SceneMetrics {

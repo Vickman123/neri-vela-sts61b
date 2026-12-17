@@ -3,9 +3,10 @@
  * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
-import { Activity, ArrowLeft, CheckCircle2, Glasses, Layers, LogOut } from 'lucide-react';
-import { useAppStore } from '@/app/store';
+import { Activity, ArrowLeft, CheckCircle2, Glasses, Layers, LogOut, Sliders } from 'lucide-react';
+import { useAppStore, type ObservationLevelId } from '@/app/store';
 import { MISSION_METADATA } from '@/data/missionInfo';
+import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
 import { formatNumber } from '@/utils/formatters';
 import { MetricsPanel } from './MetricsPanel';
 
@@ -26,6 +27,10 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const pointerLocked = useAppStore((s) => s.pointerLocked);
   const moveSpeed = useAppStore((s) => s.moveSpeed);
   const setMoveSpeed = useAppStore((s) => s.setMoveSpeed);
+  const graphicsProfile = useAppStore((s) => s.graphicsProfile);
+  const setGraphicsProfile = useAppStore((s) => s.setGraphicsProfile);
+  const observationLevel = useAppStore((s) => s.observationLevel);
+  const requestObservationLevel = useAppStore((s) => s.requestObservationLevel);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
@@ -56,6 +61,17 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
                 </span>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() =>
+                setGraphicsProfile(graphicsProfile === 'desktop' ? 'quest3s' : 'desktop')
+              }
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs font-medium text-slate-300 backdrop-blur-md transition hover:bg-slate-900"
+            >
+              <Sliders className="h-3.5 w-3.5 text-sky-400" />
+              Perfil: {graphicsProfile === 'desktop' ? 'Escritorio' : 'Quest 3S'}
+            </button>
 
             <button
               type="button"
@@ -104,6 +120,27 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
             W A S D: Caminar · Shift: Correr ·{' '}
             {pointerLocked ? 'ESC: Liberar cursor' : 'Clic en escena: Controlar cámara'}
           </span>
+
+          <div className="h-3.5 w-px bg-slate-800" />
+
+          <div className="flex items-center gap-1">
+            <span className="text-[11px] text-slate-400">Nivel:</span>
+            {(['A', 'B', 'C'] as ObservationLevelId[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                title={OBSERVATION_LEVELS[lvl].label}
+                onClick={() => requestObservationLevel(lvl)}
+                className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                  observationLevel === lvl
+                    ? 'bg-amber-300 text-slate-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {OBSERVATION_LEVELS[lvl].shortLabel}
+              </button>
+            ))}
+          </div>
 
           <div className="h-3.5 w-px bg-slate-800" />
 

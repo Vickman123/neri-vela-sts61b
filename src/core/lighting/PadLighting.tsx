@@ -12,13 +12,15 @@ import { useAppStore } from '@/app/store';
 export function PadLighting() {
   const { gl, scene } = useThree();
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
+  const graphicsProfile = useAppStore((s) => s.graphicsProfile);
+  const isQuestProfile = xrSessionActive || graphicsProfile === 'quest3s';
 
   useEffect(() => {
     const pmremGenerator = new THREE.PMREMGenerator(gl);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = isQuestProfile ? 0.65 : 0.72;
 
     return () => {
       scene.environment = null;
@@ -26,26 +28,27 @@ export function PadLighting() {
       roomEnv.dispose();
       pmremGenerator.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, isQuestProfile]);
 
   return (
     <>
-      <ambientLight intensity={0.32} color="#e2ecfa" />
-      <hemisphereLight args={['#cce3ff', '#6b7565', 0.9]} />
+      <ambientLight intensity={0.22} color="#dce8fa" />
+      <hemisphereLight args={['#cfe4ff', '#5d6659', 0.78]} />
       <directionalLight
-        position={[85, 130, 95]}
-        intensity={1.95}
-        color="#fff7eb"
-        castShadow={!xrSessionActive}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        position={[95, 115, 85]}
+        intensity={2.35}
+        color="#fff5e4"
+        castShadow={!isQuestProfile}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-camera-near={10}
         shadow-camera-far={420}
-        shadow-camera-left={-120}
-        shadow-camera-right={120}
-        shadow-camera-top={120}
-        shadow-camera-bottom={-120}
-        shadow-bias={-0.0005}
+        shadow-camera-left={-110}
+        shadow-camera-right={110}
+        shadow-camera-top={110}
+        shadow-camera-bottom={-110}
+        shadow-bias={-0.00035}
+        shadow-normalBias={0.02}
       />
     </>
   );

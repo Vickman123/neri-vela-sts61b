@@ -4,6 +4,8 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import * as THREE from 'three';
+import type { ObservationLevelId } from '@/app/store';
+import { OBSERVATION_LEVELS } from './verticalAccess';
 
 export interface Box2DBounds {
   name: string;
@@ -130,8 +132,31 @@ export function resolvePlayerMovement(
   currentZ: number,
   nextX: number,
   nextZ: number,
-  colliders: Box2DBounds[]
+  colliders: Box2DBounds[],
+  level: ObservationLevelId = 'A'
 ): { x: number; z: number; collided: boolean } {
+  const levelDef = OBSERVATION_LEVELS[level];
+  if (levelDef.walkBounds) {
+    const b = levelDef.walkBounds;
+    const x = Math.max(b.minX, Math.min(b.maxX, nextX));
+    const z = Math.max(b.minZ, Math.min(b.maxZ, nextZ));
+    // En niveles elevados (B y C) evitamos atravesar el conjunto Atlantis/ET/SRB
+    const hitsShuttle = colliders.some(
+      (c) =>
+        (c.name.startsWith('Atlantis_') ||
+          c.name.startsWith('ET_') ||
+          c.name.startsWith('SRB_')) &&
+        x + EXPLORATION_LIMITS.playerRadius > c.minX &&
+        x - EXPLORATION_LIMITS.playerRadius < c.maxX &&
+        z + EXPLORATION_LIMITS.playerRadius > c.minZ &&
+        z - EXPLORATION_LIMITS.playerRadius < c.maxZ
+    );
+    if (hitsShuttle) {
+      return { x: currentX, z: currentZ, collided: true };
+    }
+    return { x, z, collided: x !== nextX || z !== nextZ };
+  }
+
   const clampedX = Math.max(EXPLORATION_LIMITS.minX, Math.min(EXPLORATION_LIMITS.maxX, nextX));
   const clampedZ = Math.max(EXPLORATION_LIMITS.minZ, Math.min(EXPLORATION_LIMITS.maxZ, nextZ));
 
@@ -155,9 +180,16 @@ export function resolvePlayerMovement(
 }
 
 /**
- * Devuelve la altura del suelo bajo el usuario (apron de concreto vs. terreno exterior).
+ * Devuelve la altura del suelo bajo el usuario según su nivel de observación.
  */
-export function getGroundHeightAt(x: number, z: number): number {
+export function getGroundHeightAt(
+  x: number,
+  z: number,
+  level: ObservationLevelId = 'A'
+): number {
+  if (level !== 'A') {
+    return OBSERVATION_LEVELS[level].floorY;
+  }
   const inApron =
     Math.abs(x) <= EXPLORATION_LIMITS.apronHalfSize &&
     Math.abs(z) <= EXPLORATION_LIMITS.apronHalfSize;

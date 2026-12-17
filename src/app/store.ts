@@ -10,6 +10,8 @@ export type ViewMode = 'landing' | 'desktop' | 'vr';
 export type AssetStatus = 'idle' | 'checking' | 'loading' | 'loaded' | 'missing' | 'error';
 export type CoverSectionId = 'mission' | 'neri-vela' | 'atlantis' | 'lc39a' | 'settings';
 export type CloudQuality = 'low' | 'medium' | 'high';
+export type GraphicsProfile = 'desktop' | 'quest3s';
+export type ObservationLevelId = 'A' | 'B' | 'C';
 
 export interface SceneMetrics {
   fps: number;
@@ -49,6 +51,9 @@ interface AppState {
   colliders: Box2DBounds[];
   moveSpeed: number;
   pointerLocked: boolean;
+  graphicsProfile: GraphicsProfile;
+  observationLevel: ObservationLevelId;
+  levelTeleportSeq: number;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -65,6 +70,8 @@ interface AppState {
   setColliders: (colliders: Box2DBounds[]) => void;
   setMoveSpeed: (speed: number) => void;
   setPointerLocked: (locked: boolean) => void;
+  setGraphicsProfile: (profile: GraphicsProfile) => void;
+  requestObservationLevel: (level: ObservationLevelId) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -86,6 +93,9 @@ export const useAppStore = create<AppState>((set) => ({
   colliders: [],
   moveSpeed: 9,
   pointerLocked: false,
+  graphicsProfile: 'desktop',
+  observationLevel: 'A',
+  levelTeleportSeq: 0,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -108,4 +118,7 @@ export const useAppStore = create<AppState>((set) => ({
   setColliders: (colliders) => set({ colliders }),
   setMoveSpeed: (moveSpeed) => set({ moveSpeed: Math.max(3, Math.min(20, moveSpeed)) }),
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),
+  setGraphicsProfile: (graphicsProfile) => set({ graphicsProfile }),
+  requestObservationLevel: (observationLevel) =>
+    set((s) => ({ observationLevel, levelTeleportSeq: s.levelTeleportSeq + 1 })),
 }));

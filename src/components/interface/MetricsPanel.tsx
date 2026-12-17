@@ -11,7 +11,9 @@ export function MetricsPanel() {
   const sceneMetrics = useAppStore((s) => s.sceneMetrics);
   const showMetricsPanel = useAppStore((s) => s.showMetricsPanel);
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
+  const graphicsProfile = useAppStore((s) => s.graphicsProfile);
   const xrControllers = useAppStore((s) => s.xrControllers);
+  const isQuestMode = xrSessionActive || graphicsProfile === 'quest3s';
 
   if (!showMetricsPanel || !sceneMetrics) {
     return null;
@@ -27,7 +29,7 @@ export function MetricsPanel() {
       <div className="mb-2.5 flex items-center justify-between border-b border-slate-800 pb-2">
         <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide text-sky-300 uppercase">
           <Activity className="h-3.5 w-3.5" />
-          Rendimiento {xrSessionActive ? '(VR Quest 3S)' : '(Escritorio)'}
+          Rendimiento {isQuestMode ? '(Quest 3S)' : '(Escritorio)'}
         </span>
       </div>
 

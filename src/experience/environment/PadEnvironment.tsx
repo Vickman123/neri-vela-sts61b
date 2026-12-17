@@ -16,11 +16,12 @@ import { DEFAULT_ENVIRONMENT_CONFIG } from './environmentConfig';
 export function PadEnvironment() {
   const assetStatus = useAppStore((s) => s.assetStatus);
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
+  const graphicsProfile = useAppStore((s) => s.graphicsProfile);
   const cloudQuality = useAppStore((s) => s.cloudQuality);
   const hasLoadedTerrain = assetStatus === 'loaded';
 
   const envConfig = useMemo(() => {
-    if (xrSessionActive) {
+    if (xrSessionActive || graphicsProfile === 'quest3s') {
       return {
         ...DEFAULT_ENVIRONMENT_CONFIG,
         quality: cloudQuality === 'low' ? ('low' as const) : ('medium' as const),
@@ -32,7 +33,7 @@ export function PadEnvironment() {
       quality: cloudQuality,
       cloudDensity: cloudQuality === 'low' ? 0 : DEFAULT_ENVIRONMENT_CONFIG.cloudDensity,
     };
-  }, [xrSessionActive, cloudQuality]);
+  }, [xrSessionActive, graphicsProfile, cloudQuality]);
 
   return (
     <group name="Pad_Environment">
