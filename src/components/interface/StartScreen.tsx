@@ -251,23 +251,21 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
           </div>
         </section>
 
-        {/* Homenaje y Créditos discretos */}
+        {/* Homenaje y Créditos centrados */}
         <footer
           ref={creditsRef}
-          className="relative z-10 mx-auto mt-4 flex w-full max-w-4xl flex-col items-center justify-between gap-2 border-t border-amber-100/10 pt-3 text-center text-[10px] leading-relaxed text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:flex-row sm:text-left sm:text-[11px]"
+          className="relative z-10 mx-auto mt-3 flex w-full max-w-2xl flex-col items-center justify-center gap-1 border-t border-amber-100/10 pt-2.5 text-center text-[10px] leading-relaxed text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-[11px]"
         >
-          <p className="max-w-lg">
+          <p>
             Una experiencia inmersiva en homenaje a la misión espacial del Dr. Rodolfo Neri Vela y a
             la histórica misión STS-61-B de noviembre de 1985.
           </p>
-          <div className="shrink-0 sm:text-right">
-            <p className="font-semibold tracking-wider text-[#e7d4a8] uppercase">
-              CONCEPCIÓN Y DESARROLLO — Víctor Manuel Carreño Garavito
-            </p>
-            <p className="text-[10px] text-slate-400">
-              Proyecto independiente de divulgación y aprendizaje inmersivo.
-            </p>
-          </div>
+          <p className="font-semibold tracking-wider text-[#e7d4a8] uppercase">
+            CONCEPCIÓN Y DESARROLLO — Víctor Manuel Carreño Garavito
+          </p>
+          <p className="text-[10px] text-slate-400">
+            Proyecto independiente de divulgación y aprendizaje inmersivo.
+          </p>
         </footer>
 
         <CRTOverlay />
