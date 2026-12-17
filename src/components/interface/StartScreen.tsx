@@ -1,6 +1,9 @@
-import { Glasses, Monitor, Rocket, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { useAppStore } from '@/app/store';
-import { MISSION_METADATA } from '@/data/missionInfo';
+import { CRTOverlay } from './CRTOverlay';
+import { CoverHotspots } from './CoverHotspots';
+import { CoverInfoDrawer } from './CoverInfoDrawer';
 
 export interface StartScreenProps {
   onStartDesktop: () => void;
@@ -8,83 +11,110 @@ export interface StartScreenProps {
 }
 
 export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
-  const xrSupported = useAppStore((s) => s.xrSupported);
-  const xrStatusMessage = useAppStore((s) => s.xrStatusMessage);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const maskRef = useRef<HTMLDivElement>(null);
+  const [interactive, setInteractive] = useState(false);
+
+  const activeCoverSection = useAppStore((s) => s.activeCoverSection);
+  const setActiveCoverSection = useAppStore((s) => s.setActiveCoverSection);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setInteractive(true);
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        onComplete: () => setInteractive(true),
+      });
+
+      // 1. Encendido de pantalla
+      tl.fromTo(
+        stageRef.current,
+        { opacity: 0, scaleY: 0.02 },
+        { opacity: 1, scaleY: 1, duration: 0.35, ease: 'power3.out' }
+      )
+        // 2. Aparición progresiva de la portada
+        .fromTo(
+          coverRef.current,
+          { opacity: 0, scale: 1.02 },
+          { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' },
+          '-=0.1'
+        )
+        // 3. Revelado del título y menú mediante máscara de opacidad
+        .fromTo(
+          maskRef.current,
+          { opacity: 1 },
+          { opacity: 0, duration: 0.35, ease: 'power2.inOut' },
+          '-=0.25'
+        );
+    }, stageRef);
+
+    return () => {
+      ctx.revert();
+    };
+  }, []);
+
+  const handleStartMission = () => {
+    setInteractive(false);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || !stageRef.current) {
+      onStartDesktop();
+      return;
+    }
+
+    gsap.to(stageRef.current, {
+      opacity: 0,
+      scale: 1.025,
+      duration: 0.42,
+      ease: 'power2.inOut',
+      onComplete: onStartDesktop,
+    });
+  };
 
   return (
-    <main className="relative flex min-h-full w-full items-center justify-center overflow-y-auto bg-[#070b14] px-4 py-10 text-slate-100">
+    <main className="relative flex h-dvh w-screen items-center justify-center overflow-hidden bg-[#060d1c] select-none">
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(14,165,233,0.14),_transparent_55%)]"
+        ref={stageRef}
+        className="relative aspect-video w-full max-w-[min(100vw,calc(100dvh*16/9))] overflow-hidden shadow-2xl"
+      >
+        <div ref={coverRef} className="relative h-full w-full">
+          <img
+            src="/images/neri-vela-sts61b-cover.png"
+            alt="Portada oficial NERI VELA — STS-61-B Misión Espacial Noviembre 1985"
+            className="h-full w-full object-contain"
+            draggable={false}
+          />
+          <div
+            ref={maskRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[#060d1c]"
+          />
+          <CoverHotspots
+            interactive={interactive && !activeCoverSection}
+            onStartMission={handleStartMission}
+            onOpenSection={setActiveCoverSection}
+          />
+        </div>
+
+        <CRTOverlay />
+      </div>
+
+      <CoverInfoDrawer
+        section={activeCoverSection}
+        onClose={() => setActiveCoverSection(null)}
+        onStartDesktop={handleStartMission}
+        onStartVR={onStartVR}
       />
-
-      <section className="relative z-10 w-full max-w-3xl rounded-2xl border border-slate-800/90 bg-slate-950/85 p-6 shadow-2xl backdrop-blur-md sm:p-10">
-        <header className="space-y-3 border-b border-slate-800/80 pb-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium tracking-wider text-sky-300 uppercase">
-            <Rocket className="h-3.5 w-3.5" />
-            Centro de Interpretación Espacial · WebXR
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            {MISSION_METADATA.title}
-          </h1>
-          <p className="text-sm font-medium text-sky-300/90">{MISSION_METADATA.subtitle}</p>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
-            {MISSION_METADATA.summary}
-          </p>
-        </header>
-
-        <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {MISSION_METADATA.facts.map((fact) => (
-            <div
-              key={fact.label}
-              className="rounded-lg border border-slate-800/80 bg-slate-900/55 px-4 py-3"
-            >
-              <dt className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                {fact.label}
-              </dt>
-              <dd className="mt-0.5 text-sm font-medium text-slate-100">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-6 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-slate-300">
-            <ShieldCheck
-              className={`h-4 w-4 shrink-0 ${
-                xrSupported ? 'text-emerald-400' : 'text-slate-400'
-              }`}
-            />
-            <span>{xrStatusMessage}</span>
-          </div>
-        </div>
-
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onStartDesktop}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-sky-500 px-5 py-3.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2 focus:ring-offset-slate-950"
-          >
-            <Monitor className="h-4 w-4" />
-            Iniciar experiencia (Escritorio)
-          </button>
-
-          <button
-            type="button"
-            onClick={onStartVR}
-            disabled={!xrSupported}
-            title={xrStatusMessage}
-            className="inline-flex flex-1 items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3.5 text-sm font-semibold text-slate-100 transition hover:border-sky-500/60 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Glasses className="h-4 w-4" />
-            {xrSupported ? 'Entrar en VR (Meta Quest)' : 'VR no disponible en este dispositivo'}
-          </button>
-        </div>
-
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-4 text-xs text-slate-500">
-          <span>Activo esperado: {MISSION_METADATA.modelPath}</span>
-          <span>Three.js · React · TypeScript · WebXR</span>
-        </footer>
-      </section>
     </main>
   );
 }

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 export type ViewMode = 'landing' | 'desktop' | 'vr';
 export type AssetStatus = 'idle' | 'checking' | 'loading' | 'loaded' | 'missing' | 'error';
+export type CoverSectionId = 'mission' | 'neri-vela' | 'atlantis' | 'lc39a' | 'settings';
+export type CloudQuality = 'low' | 'medium' | 'high';
 
 export interface SceneMetrics {
   fps: number;
@@ -34,6 +36,10 @@ interface AppState {
   xrControllers: Record<number, XRControllerSnapshot>;
   sceneMetrics: SceneMetrics | null;
   showMetricsPanel: boolean;
+  crtEnabled: boolean;
+  crtIntensity: number;
+  cloudQuality: CloudQuality;
+  activeCoverSection: CoverSectionId | null;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -43,6 +49,10 @@ interface AppState {
   updateXRController: (snapshot: XRControllerSnapshot) => void;
   setSceneMetrics: (metrics: SceneMetrics | null) => void;
   toggleMetricsPanel: () => void;
+  setCrtEnabled: (enabled: boolean) => void;
+  setCrtIntensity: (intensity: number) => void;
+  setCloudQuality: (quality: CloudQuality) => void;
+  setActiveCoverSection: (section: CoverSectionId | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -57,6 +67,10 @@ export const useAppStore = create<AppState>((set) => ({
   xrControllers: {},
   sceneMetrics: null,
   showMetricsPanel: true,
+  crtEnabled: true,
+  crtIntensity: 0.55,
+  cloudQuality: 'high',
+  activeCoverSection: null,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -72,4 +86,8 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   setSceneMetrics: (sceneMetrics) => set({ sceneMetrics }),
   toggleMetricsPanel: () => set((state) => ({ showMetricsPanel: !state.showMetricsPanel })),
+  setCrtEnabled: (crtEnabled) => set({ crtEnabled }),
+  setCrtIntensity: (crtIntensity) => set({ crtIntensity: Math.max(0, Math.min(1, crtIntensity)) }),
+  setCloudQuality: (cloudQuality) => set({ cloudQuality }),
+  setActiveCoverSection: (activeCoverSection) => set({ activeCoverSection }),
 }));

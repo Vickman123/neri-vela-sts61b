@@ -1,0 +1,97 @@
+/* Capa visual CRT independiente (pointer-events: none) */
+.crt-layer {
+  --crt-intensity: 0.55;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, calc(0.18 * var(--crt-intensity))) 3px,
+    rgba(0, 0, 0, calc(0.24 * var(--crt-intensity))) 4px
+  );
+}
+
+.crt-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 58%,
+    rgba(2, 6, 18, calc(0.52 * var(--crt-intensity))) 100%
+  );
+}
+
+.crt-chromatic {
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 2px 0 6px rgba(255, 64, 64, calc(0.08 * var(--crt-intensity))),
+    inset -2px 0 6px rgba(56, 189, 248, calc(0.08 * var(--crt-intensity)));
+}
+
+.crt-noise {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.045 * var(--crt-intensity));
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+}
+
+.crt-flicker {
+  position: absolute;
+  inset: 0;
+  background: rgba(180, 215, 255, calc(0.025 * var(--crt-intensity)));
+  animation: crt-flicker-anim 4.5s infinite steps(2, end);
+}
+
+.crt-interference {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(186, 230, 253, calc(0.06 * var(--crt-intensity))),
+    transparent
+  );
+  animation: crt-sweep-anim 9s linear infinite;
+}
+
+@keyframes crt-flicker-anim {
+  0%, 96%, 100% {
+    opacity: 0.35;
+  }
+  97% {
+    opacity: 0.75;
+  }
+  98% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes crt-sweep-anim {
+  0% {
+    transform: translateY(-120%);
+  }
+  100% {
+    transform: translateY(920%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-flicker,
+  .crt-interference {
+    animation: none;
+    opacity: 0;
+  }
+}
