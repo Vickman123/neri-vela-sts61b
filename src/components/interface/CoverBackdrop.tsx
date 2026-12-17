@@ -25,24 +25,24 @@ export function CoverBackdrop() {
         }}
       />
 
-      {/* Franjas arcoíris retro detrás del retrato */}
+      {/* Franjas arcoíris retro integradas detrás del retrato de Neri Vela */}
       <div
-        className="absolute -left-24 top-16 h-24 w-[65%] -rotate-[22deg] opacity-80 sm:w-[52%]"
+        className="absolute -left-24 top-24 h-28 w-[72%] -rotate-[22deg] opacity-85 sm:w-[58%]"
         style={{
           background:
-            'linear-gradient(to bottom, #c84b31 0%, #c84b31 33%, #e09f3e 33%, #e09f3e 66%, #457b9d 66%, #457b9d 100%)',
-          maskImage: 'linear-gradient(to right, rgba(0,0,0,0.95) 35%, transparent 92%)',
-          WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0.95) 35%, transparent 92%)',
+            'linear-gradient(to bottom, #c84b31 0%, #c84b31 33.3%, #e09f3e 33.3%, #e09f3e 66.6%, #457b9d 66.6%, #457b9d 100%)',
+          maskImage: 'linear-gradient(to right, rgba(0,0,0,0.98) 40%, transparent 94%)',
+          WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0.98) 40%, transparent 94%)',
         }}
       />
 
-      {/* Curvatura terrestre luminosa en la parte inferior */}
+      {/* Curvatura terrestre luminosa integrada en la parte inferior */}
       <div
-        className="absolute -bottom-[58vw] left-1/2 h-[72vw] w-[155vw] -translate-x-1/2 rounded-[50%] sm:-bottom-[62vw]"
+        className="absolute -bottom-[54vw] left-1/2 h-[72vw] w-[160vw] -translate-x-1/2 rounded-[50%] sm:-bottom-[59vw]"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 10%, rgba(125, 211, 252, 0.38) 0%, rgba(30, 86, 160, 0.65) 12%, rgba(8, 22, 52, 0.96) 36%, #040914 68%)',
-          boxShadow: '0 -6px 36px rgba(96, 165, 250, 0.32)',
+            'radial-gradient(ellipse at 50% 10%, rgba(125, 211, 252, 0.44) 0%, rgba(30, 86, 160, 0.72) 14%, rgba(8, 22, 52, 0.96) 38%, #040914 70%)',
+          boxShadow: '0 -8px 44px rgba(96, 165, 250, 0.36)',
         }}
       />
 

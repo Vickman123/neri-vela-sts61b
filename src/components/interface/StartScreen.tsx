@@ -152,38 +152,56 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
           <CoverBackdrop />
         </div>
 
-        {/* Capa B: Retrato independiente de Rodolfo Neri Vela (izquierda) */}
+        {/* Capa B: Retrato independiente de Rodolfo Neri Vela (+40% presencia visual) */}
         <div
           ref={portraitRef}
-          className="pointer-events-none relative z-[2] mx-auto mt-2 w-48 sm:w-56 md:absolute md:bottom-0 md:left-[2%] md:mt-0 md:w-[32vw] md:max-w-[430px]"
+          className="pointer-events-none relative z-[2] mx-auto mt-2 w-64 sm:w-72 md:absolute md:-bottom-3 md:-left-[1%] md:mt-0 md:w-[42vw] md:max-w-[590px]"
         >
           <img
             src="/images/layers/neri-vela-portrait.png"
             alt="Dr. Rodolfo Neri Vela, Especialista de Carga STS-61-B"
-            className="h-auto w-full object-contain drop-shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+            className="h-auto w-full object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.7)]"
+            style={{
+              maskImage: 'linear-gradient(to right, black 78%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to right, black 78%, transparent 100%)',
+            }}
             draggable={false}
           />
         </div>
 
-        {/* Capa D: Atlantis y torre LC-39A independientes (derecha) */}
+        {/* Capa D: Atlantis y torre LC-39A independientes (+40% presencia visual + resplandor cálido) */}
         <div
           ref={shuttleRef}
-          className="pointer-events-none relative z-[2] hidden md:absolute md:right-[1.5%] md:bottom-[10%] md:block md:w-[27vw] md:max-w-[360px]"
+          className="pointer-events-none relative z-[2] hidden md:absolute md:-right-[1%] md:bottom-[4%] md:block md:w-[37vw] md:max-w-[515px]"
         >
+          {/* Resplandor cálido detrás del Atlantis */}
           <div
             aria-hidden="true"
-            className="cover-steam-plume absolute bottom-[10%] left-[24%] h-24 w-32 rounded-full bg-[radial-gradient(circle,_rgba(255,244,224,0.45)_0%,_transparent_70%)] blur-md"
+            className="absolute inset-x-[12%] bottom-[8%] top-[18%] rounded-full bg-[radial-gradient(circle,_rgba(251,191,36,0.26)_0%,_rgba(234,88,12,0.12)_48%,_transparent_74%)] blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="cover-steam-plume absolute bottom-[8%] left-[18%] h-32 w-44 rounded-full bg-[radial-gradient(circle,_rgba(255,244,224,0.5)_0%,_transparent_70%)] blur-lg"
           />
           <img
             src="/images/layers/atlantis-launch-pad.png"
             alt="Transbordador espacial Atlantis en plataforma de lanzamiento LC-39A"
-            className="relative h-auto w-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]"
+            className="relative h-auto w-full object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
+            style={{
+              maskImage: 'linear-gradient(to left, black 82%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to left, black 82%, transparent 100%)',
+            }}
             draggable={false}
           />
         </div>
 
         {/* Columna Central: Parche oficial, Títulos tipográficos y Menú HTML/CSS */}
         <section className="relative z-10 mx-auto my-auto flex w-full max-w-xl flex-col items-center justify-center py-4 text-center">
+          {/* Ligera iluminación ambiental detrás del título y menú */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-[18%] bottom-[12%] -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,_rgba(56,189,248,0.12)_0%,_rgba(15,36,71,0.08)_50%,_transparent_75%)] blur-xl"
+          />
           {/* Capa C: Parche oficial STS-61-B */}
           <div ref={patchRef} className="cover-patch-glow mb-3 w-28 sm:w-36 md:w-40">
             <img
@@ -236,7 +254,7 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
         {/* Homenaje y Créditos discretos */}
         <footer
           ref={creditsRef}
-          className="relative z-10 mx-auto mt-4 flex w-full max-w-4xl flex-col items-center justify-between gap-2 border-t border-amber-100/10 pt-3 text-center text-[10px] leading-relaxed text-slate-300/80 sm:flex-row sm:text-left sm:text-[11px]"
+          className="relative z-10 mx-auto mt-4 flex w-full max-w-4xl flex-col items-center justify-between gap-2 border-t border-amber-100/10 pt-3 text-center text-[10px] leading-relaxed text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:flex-row sm:text-left sm:text-[11px]"
         >
           <p className="max-w-lg">
             Una experiencia inmersiva en homenaje a la misión espacial del Dr. Rodolfo Neri Vela y a
