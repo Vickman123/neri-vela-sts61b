@@ -12,8 +12,10 @@ import { PadLighting } from '@/core/lighting/PadLighting';
 import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
 import { LaunchComplexModel } from '@/experience/launch-complex/LaunchComplexModel';
+import { CharacterSlot } from '@/experience/characters/CharacterSlot';
 import { XRControllers } from '@/xr/controllers/XRControllers';
 import { attachVRSessionToRenderer } from '@/xr/session/webxrSupport';
+import { computeSafeVRTeleportPoint } from '@/xr/locomotion/teleportSystem';
 
 export interface SceneRootProps {
   onRendererReady: (gl: THREE.WebGLRenderer) => void;
@@ -101,6 +103,15 @@ function XRLifecycleBridge({ onRendererReady }: SceneRootProps) {
     }
   });
 
+  const handleControllerSelect = (_index: number, ray: THREE.Ray) => {
+    const rig = xrRigRef.current;
+    if (!rig || !useAppStore.getState().xrSessionActive) return;
+    const target = computeSafeVRTeleportPoint(ray, useAppStore.getState().colliders);
+    if (target && target.valid) {
+      rig.position.set(target.point.x, target.point.y, target.point.z);
+    }
+  };
+
   return (
     <group
       ref={xrRigRef}
@@ -108,7 +119,7 @@ function XRLifecycleBridge({ onRendererReady }: SceneRootProps) {
       position={CAMERA_CONFIG.xrRigInitialPosition}
       rotation={[0, CAMERA_CONFIG.xrRigInitialYawRad, 0]}
     >
-      <XRControllers />
+      <XRControllers onSelect={handleControllerSelect} />
     </group>
   );
 }
@@ -139,6 +150,7 @@ export function SceneRoot({ onRendererReady }: SceneRootProps) {
       <PadLighting />
       <PadEnvironment />
       <LaunchComplexModel active={active} />
+      <CharacterSlot />
       <CameraRig />
     </Canvas>
   );

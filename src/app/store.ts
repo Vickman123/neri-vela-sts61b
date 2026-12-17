@@ -4,6 +4,7 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import { create } from 'zustand';
+import type { Box2DBounds } from '@/systems/interaction/collisionSystem';
 
 export type ViewMode = 'landing' | 'desktop' | 'vr';
 export type AssetStatus = 'idle' | 'checking' | 'loading' | 'loaded' | 'missing' | 'error';
@@ -45,6 +46,9 @@ interface AppState {
   crtIntensity: number;
   cloudQuality: CloudQuality;
   activeCoverSection: CoverSectionId | null;
+  colliders: Box2DBounds[];
+  moveSpeed: number;
+  pointerLocked: boolean;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -58,6 +62,9 @@ interface AppState {
   setCrtIntensity: (intensity: number) => void;
   setCloudQuality: (quality: CloudQuality) => void;
   setActiveCoverSection: (section: CoverSectionId | null) => void;
+  setColliders: (colliders: Box2DBounds[]) => void;
+  setMoveSpeed: (speed: number) => void;
+  setPointerLocked: (locked: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -76,6 +83,9 @@ export const useAppStore = create<AppState>((set) => ({
   crtIntensity: 0.55,
   cloudQuality: 'high',
   activeCoverSection: null,
+  colliders: [],
+  moveSpeed: 9,
+  pointerLocked: false,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -95,4 +105,7 @@ export const useAppStore = create<AppState>((set) => ({
   setCrtIntensity: (crtIntensity) => set({ crtIntensity: Math.max(0, Math.min(1, crtIntensity)) }),
   setCloudQuality: (cloudQuality) => set({ cloudQuality }),
   setActiveCoverSection: (activeCoverSection) => set({ activeCoverSection }),
+  setColliders: (colliders) => set({ colliders }),
+  setMoveSpeed: (moveSpeed) => set({ moveSpeed: Math.max(3, Math.min(20, moveSpeed)) }),
+  setPointerLocked: (pointerLocked) => set({ pointerLocked }),
 }));

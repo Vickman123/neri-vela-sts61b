@@ -3,8 +3,9 @@
  * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import gsap from 'gsap';
 import { useAppStore } from '@/app/store';
 import { SceneRoot } from '@/core/scene/SceneRoot';
 import { LoadingOverlay } from '@/components/loading/LoadingOverlay';
@@ -13,8 +14,37 @@ import { enterVRSession, exitVRSession } from '@/xr/session/webxrSupport';
 
 export function ExperienceViewport() {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const transitionOverlayRef = useRef<HTMLDivElement>(null);
   const [vrError, setVrError] = useState<string | null>(null);
+  const [showTransition, setShowTransition] = useState(true);
   const setViewMode = useAppStore((s) => s.setViewMode);
+
+  // Transición cinematográfica CRT de entrada al escenario 3D
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || !transitionOverlayRef.current) {
+      setShowTransition(false);
+      return;
+    }
+
+    const tween = gsap.fromTo(
+      transitionOverlayRef.current,
+      { opacity: 1 },
+      {
+        opacity: 0,
+        duration: 0.6,
+        ease: 'power2.out',
+        onComplete: () => setShowTransition(false),
+      }
+    );
+
+    return () => {
+      tween.kill();
+    };
+  }, []);
 
   const handleRendererReady = useCallback((gl: THREE.WebGLRenderer) => {
     rendererRef.current = gl;
@@ -62,6 +92,16 @@ export function ExperienceViewport() {
         onExitVR={handleExitVR}
         vrError={vrError}
       />
+
+      {showTransition && (
+        <div
+          ref={transitionOverlayRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-30 bg-[#040914]"
+        >
+          <div className="crt-scanlines opacity-60" />
+        </div>
+      )}
     </div>
   );
 }

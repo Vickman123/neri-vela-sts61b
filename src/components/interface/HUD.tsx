@@ -23,6 +23,9 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
   const showMetricsPanel = useAppStore((s) => s.showMetricsPanel);
   const toggleMetricsPanel = useAppStore((s) => s.toggleMetricsPanel);
+  const pointerLocked = useAppStore((s) => s.pointerLocked);
+  const moveSpeed = useAppStore((s) => s.moveSpeed);
+  const setMoveSpeed = useAppStore((s) => s.setMoveSpeed);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
@@ -95,11 +98,36 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
       </header>
 
       <footer className="flex flex-wrap items-end justify-between gap-3">
-        <div className="rounded-xl border border-slate-800/80 bg-slate-950/75 px-3.5 py-2 text-xs text-slate-400 backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-950/80 px-3.5 py-2 text-xs text-slate-300 backdrop-blur-md">
           <span className="inline-flex items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 text-sky-400" />
-            Escritorio: Arrastrar para orbitar · Rueda para zoom · Clic derecho para desplazar
+            W A S D: Caminar · Shift: Correr ·{' '}
+            {pointerLocked ? 'ESC: Liberar cursor' : 'Clic en escena: Controlar cámara'}
           </span>
+
+          <div className="h-3.5 w-px bg-slate-800" />
+
+          <div className="flex items-center gap-1">
+            <span className="text-[11px] text-slate-400">Vel:</span>
+            {[
+              { label: '5 m/s', value: 5 },
+              { label: '9 m/s', value: 9 },
+              { label: '15 m/s', value: 15 },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setMoveSpeed(opt.value)}
+                className={`cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-medium transition ${
+                  moveSpeed === opt.value
+                    ? 'bg-sky-500 text-slate-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {vrError && (

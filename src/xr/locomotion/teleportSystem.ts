@@ -4,29 +4,46 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import * as THREE from 'three';
+import {
+  EXPLORATION_LIMITS,
+  getGroundHeightAt,
+  isPositionWalkable,
+  type Box2DBounds,
+} from '@/systems/interaction/collisionSystem';
 
 export interface TeleportTarget {
   point: THREE.Vector3;
   valid: boolean;
 }
 
-const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const apronPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -EXPLORATION_LIMITS.apronHeight);
+const terrainPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -EXPLORATION_LIMITS.terrainHeight);
+const tempHit = new THREE.Vector3();
 
 /**
- * Base para el sistema futuro de teletransporte en WebXR.
- * Calcula la intersección de un rayo de controlador contra el plano del terreno (Y = 0).
+ * Calcula un punto seguro de teletransporte en VR respetando colisiones estructurales
+ * y límites de exploración del complejo LC-39A (sin movimiento artificial que cause mareo).
  */
-export function computeGroundTeleportPoint(
+export function computeSafeVRTeleportPoint(
   ray: THREE.Ray,
-  maxDistance = 120
+  colliders: Box2DBounds[],
+  maxDistance = 75
 ): TeleportTarget | null {
-  const hit = new THREE.Vector3();
-  const intersected = ray.intersectPlane(groundPlane, hit);
+  if (ray.direction.y >= -0.02) return null;
+
+  let intersected = ray.intersectPlane(apronPlane, tempHit);
+  if (!intersected) {
+    intersected = ray.intersectPlane(terrainPlane, tempHit);
+  }
   if (!intersected) return null;
 
+  const groundY = getGroundHeightAt(tempHit.x, tempHit.z);
+  const hit = new THREE.Vector3(tempHit.x, groundY, tempHit.z);
   const distance = ray.origin.distanceTo(hit);
-  return {
-    point: hit,
-    valid: distance > 0.5 && distance <= maxDistance,
-  };
+  const valid =
+    distance >= 1.5 &&
+    distance <= maxDistance &&
+    isPositionWalkable(hit.x, hit.z, colliders);
+
+  return { point: hit, valid };
 }

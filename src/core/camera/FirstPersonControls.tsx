@@ -1,0 +1,217 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useAppStore } from '@/app/store';
+import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
+import {
+  EXPLORATION_LIMITS,
+  getGroundHeightAt,
+  resolvePlayerMovement,
+} from '@/systems/interaction/collisionSystem';
+
+const PITCH_MIN = THREE.MathUtils.degToRad(-80);
+const PITCH_MAX = THREE.MathUtils.degToRad(84);
+const MOUSE_SENSITIVITY = 0.0021;
+
+/**
+ * Controlador de exploración en primera persona para escritorio:
+ * - WASD / Flechas con aceleración y desaceleración suaves
+ * - Mouse con PointerLock (clic para controlar, ESC para liberar) + respaldo por arrastre
+ * - Colisiones AABB contra estructuras principales y límites del complejo LC-39A
+ */
+export function FirstPersonControls() {
+  const { camera, gl } = useThree();
+  const setPointerLocked = useAppStore((s) => s.setPointerLocked);
+
+  const keysRef = useRef({
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    sprint: false,
+  });
+
+  const eulerRef = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
+  const velocityRef = useRef(new THREE.Vector2(0, 0));
+  const forwardVecRef = useRef(new THREE.Vector3());
+  const rightVecRef = useRef(new THREE.Vector3());
+  const isDraggingRef = useRef(false);
+
+  // Orientación inicial mirando hacia el conjunto Atlantis + ET + SRB desde escala humana
+  useEffect(() => {
+    camera.position.set(...CAMERA_CONFIG.desktopInitialPosition);
+    camera.lookAt(...CAMERA_CONFIG.desktopInitialTarget);
+    eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
+  }, [camera]);
+
+  useEffect(() => {
+    const dom = gl.domElement;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      switch (e.code) {
+        case 'KeyW':
+        case 'ArrowUp':
+          keysRef.current.forward = true;
+          break;
+        case 'KeyS':
+        case 'ArrowDown':
+          keysRef.current.backward = true;
+          break;
+        case 'KeyA':
+        case 'ArrowLeft':
+          keysRef.current.left = true;
+          break;
+        case 'KeyD':
+        case 'ArrowRight':
+          keysRef.current.right = true;
+          break;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+          keysRef.current.sprint = true;
+          break;
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      switch (e.code) {
+        case 'KeyW':
+        case 'ArrowUp':
+          keysRef.current.forward = false;
+          break;
+        case 'KeyS':
+        case 'ArrowDown':
+          keysRef.current.backward = false;
+          break;
+        case 'KeyA':
+        case 'ArrowLeft':
+          keysRef.current.left = false;
+          break;
+        case 'KeyD':
+        case 'ArrowRight':
+          keysRef.current.right = false;
+          break;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+          keysRef.current.sprint = false;
+          break;
+      }
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      const isLocked = document.pointerLockElement === dom;
+      if (!isLocked && !isDraggingRef.current) return;
+
+      eulerRef.current.y -= e.movementX * MOUSE_SENSITIVITY;
+      eulerRef.current.x = Math.max(
+        PITCH_MIN,
+        Math.min(PITCH_MAX, eulerRef.current.x - e.movementY * MOUSE_SENSITIVITY)
+      );
+      camera.quaternion.setFromEuler(eulerRef.current);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      isDraggingRef.current = true;
+      if (document.pointerLockElement !== dom && typeof dom.requestPointerLock === 'function') {
+        try {
+          const maybePromise = dom.requestPointerLock() as unknown as Promise<void> | undefined;
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            maybePromise.catch(() => {
+              // Fallback silencioso a arrastre si el entorno bloquea PointerLock
+            });
+          }
+        } catch {
+          // Fallback silencioso a arrastre
+        }
+      }
+    };
+
+    const onPointerUp = () => {
+      isDraggingRef.current = false;
+    };
+
+    const onPointerLockChange = () => {
+      setPointerLocked(document.pointerLockElement === dom);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('mousemove', onMouseMove);
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointerlockchange', onPointerLockChange);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('mousemove', onMouseMove);
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
+      if (document.pointerLockElement === dom) {
+        document.exitPointerLock?.();
+      }
+      setPointerLocked(false);
+    };
+  }, [camera, gl, setPointerLocked]);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const { forward, backward, left, right, sprint } = keysRef.current;
+
+    const moveZ = (forward ? 1 : 0) - (backward ? 1 : 0);
+    const moveX = (right ? 1 : 0) - (left ? 1 : 0);
+
+    const state = useAppStore.getState();
+    const speed = state.moveSpeed * (sprint ? 1.65 : 1);
+
+    // Dirección horizontal en plano XZ según orientación de cámara
+    camera.getWorldDirection(forwardVecRef.current);
+    forwardVecRef.current.y = 0;
+    if (forwardVecRef.current.lengthSq() > 1e-6) {
+      forwardVecRef.current.normalize();
+    } else {
+      forwardVecRef.current.set(0, 0, -1);
+    }
+    rightVecRef.current.set(-forwardVecRef.current.z, 0, forwardVecRef.current.x);
+
+    let targetVx = forwardVecRef.current.x * moveZ + rightVecRef.current.x * moveX;
+    let targetVz = forwardVecRef.current.z * moveZ + rightVecRef.current.z * moveX;
+    const len = Math.hypot(targetVx, targetVz);
+    if (len > 1e-4) {
+      targetVx = (targetVx / len) * speed;
+      targetVz = (targetVz / len) * speed;
+    }
+
+    // Aceleración y desaceleración suaves
+    const damping = len > 1e-4 ? 10 : 12;
+    velocityRef.current.x = THREE.MathUtils.damp(velocityRef.current.x, targetVx, damping, dt);
+    velocityRef.current.y = THREE.MathUtils.damp(velocityRef.current.y, targetVz, damping, dt);
+
+    if (Math.abs(velocityRef.current.x) > 1e-3 || Math.abs(velocityRef.current.y) > 1e-3) {
+      const nextX = camera.position.x + velocityRef.current.x * dt;
+      const nextZ = camera.position.z + velocityRef.current.y * dt;
+      const resolved = resolvePlayerMovement(
+        camera.position.x,
+        camera.position.z,
+        nextX,
+        nextZ,
+        state.colliders
+      );
+      camera.position.x = resolved.x;
+      camera.position.z = resolved.z;
+    }
+
+    // Altura humana suave sobre el apron de concreto (0.8 m) o terreno exterior (0.0 m)
+    const targetEyeY =
+      getGroundHeightAt(camera.position.x, camera.position.z) + EXPLORATION_LIMITS.eyeHeight;
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 10, dt);
+  });
+
+  return null;
+}

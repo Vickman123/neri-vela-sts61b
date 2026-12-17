@@ -3,13 +3,12 @@
  * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
-import { OrbitControls } from '@react-three/drei';
 import { useAppStore } from '@/app/store';
-import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
+import { FirstPersonControls } from './FirstPersonControls';
 
 /**
- * Controla la navegación en escritorio mediante OrbitControls.
- * En sesión WebXR activa se desactiva OrbitControls para ceder el control al visor HMD.
+ * Controla la exploración en primera persona en escritorio.
+ * En sesión WebXR activa cede el control absoluto al visor HMD (6DoF).
  */
 export function CameraRig() {
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
@@ -18,15 +17,5 @@ export function CameraRig() {
     return null;
   }
 
-  return (
-    <OrbitControls
-      makeDefault
-      target={CAMERA_CONFIG.desktopInitialTarget}
-      enableDamping
-      dampingFactor={0.06}
-      minDistance={12}
-      maxDistance={420}
-      maxPolarAngle={Math.PI * 0.495}
-    />
-  );
+  return <FirstPersonControls />;
 }

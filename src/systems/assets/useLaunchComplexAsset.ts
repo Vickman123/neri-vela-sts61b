@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { useAppStore } from '@/app/store';
 import { MISSION_METADATA } from '@/data/missionInfo';
 import { disposeObject3D } from '@/utils/dispose';
+import { buildStructuralColliders } from '@/systems/interaction/collisionSystem';
 import { loadLaunchComplexGLB } from './glbLoader';
 
 /**
@@ -18,6 +19,7 @@ export function useLaunchComplexAsset(enabled: boolean): THREE.Group | null {
   const setAssetStatus = useAppStore((s) => s.setAssetStatus);
   const setLoadProgress = useAppStore((s) => s.setLoadProgress);
   const setSceneMetrics = useAppStore((s) => s.setSceneMetrics);
+  const setColliders = useAppStore((s) => s.setColliders);
 
   useEffect(() => {
     if (!enabled) return;
@@ -49,6 +51,9 @@ export function useLaunchComplexAsset(enabled: boolean): THREE.Group | null {
           return;
         }
         loadedRoot = res.scene;
+        if (res.scene) {
+          setColliders(buildStructuralColliders(res.scene));
+        }
         setModelScene(res.scene);
         setSceneMetrics(res.metrics);
         setLoadProgress(100);

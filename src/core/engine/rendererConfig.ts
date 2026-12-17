@@ -21,11 +21,12 @@ export const RENDERER_CONFIG = {
 } as const;
 
 export const CAMERA_CONFIG = {
-  fov: 48,
-  near: 0.25,
+  fov: 56,
+  near: 0.2,
   far: 2000,
-  desktopInitialPosition: [-68, 44, 88] as [number, number, number],
-  desktopInitialTarget: [0, 26, 2] as [number, number, number],
+  // Cámara en primera persona a altura humana sobre el apron de concreto (0.8 + 1.72 = 2.52 m)
+  desktopInitialPosition: [-28, 2.52, 48] as [number, number, number],
+  desktopInitialTarget: [0, 22, 0] as [number, number, number],
   // Posición de pie sobre el apron de concreto (Y = 0.8 m) frente al Atlantis en escala real 1:1
   xrRigInitialPosition: [-30, 0.8, 52] as [number, number, number],
   xrRigInitialYawRad: -0.45,
