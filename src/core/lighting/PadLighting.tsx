@@ -11,7 +11,7 @@ export function PadLighting() {
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.75;
+    scene.environmentIntensity = 0.65;
 
     return () => {
       scene.environment = null;
@@ -23,12 +23,12 @@ export function PadLighting() {
 
   return (
     <>
-      <ambientLight intensity={0.4} color="#dce7f7" />
-      <hemisphereLight args={['#d8e8ff', '#3a4659', 0.85]} />
+      <ambientLight intensity={0.35} color="#e2ecfa" />
+      <hemisphereLight args={['#e4effc', '#5c6358', 0.85]} />
       <directionalLight
         position={[85, 130, 95]}
-        intensity={2.2}
-        color="#fff8ee"
+        intensity={2.0}
+        color="#fff7eb"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}

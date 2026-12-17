@@ -9,17 +9,17 @@ export const RENDERER_CONFIG = {
   antialias: true,
   powerPreference: 'high-performance' as WebGLPowerPreference,
   toneMapping: THREE.ACESFilmicToneMapping,
-  toneMappingExposure: 1.0,
+  toneMappingExposure: 0.95,
   outputColorSpace: THREE.SRGBColorSpace,
   shadows: true,
   shadowMapType: THREE.PCFSoftShadowMap,
 } as const;
 
 export const CAMERA_CONFIG = {
-  fov: 50,
+  fov: 48,
   near: 0.25,
   far: 2000,
-  desktopInitialPosition: [-72, 46, 92] as [number, number, number],
-  desktopInitialTarget: [0, 26, 0] as [number, number, number],
+  desktopInitialPosition: [-68, 44, 88] as [number, number, number],
+  desktopInitialTarget: [0, 26, 2] as [number, number, number],
   xrRigInitialPosition: [-45, 0, 55] as [number, number, number],
 } as const;

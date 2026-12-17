@@ -39,7 +39,8 @@ export function HUD({ onExitToMenu, onEnterVR, vrError }: HUDProps) {
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>
                 GLB cargado · {formatNumber(sceneMetrics.meshes)} mallas ·{' '}
-                {formatNumber(sceneMetrics.triangles)} triángulos
+                {formatNumber(sceneMetrics.triangles)} triángulos · {sceneMetrics.textures} texturas ·{' '}
+                {sceneMetrics.loadTimeMs} ms
               </span>
             </div>
           )}

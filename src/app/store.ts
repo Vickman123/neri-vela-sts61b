@@ -7,6 +7,8 @@ export interface SceneMetrics {
   drawCalls: number;
   triangles: number;
   meshes: number;
+  textures: number;
+  loadTimeMs: number;
 }
 
 interface AppState {

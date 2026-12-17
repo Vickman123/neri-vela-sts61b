@@ -16,11 +16,28 @@ export interface SceneRootProps {
 function XRLifecycleBridge({ onRendererReady }: SceneRootProps) {
   const { gl } = useThree();
   const xrSupported = useAppStore((s) => s.xrSupported);
+  const assetStatus = useAppStore((s) => s.assetStatus);
   const setXRSessionActive = useAppStore((s) => s.setXRSessionActive);
+  const setSceneMetrics = useAppStore((s) => s.setSceneMetrics);
 
   useEffect(() => {
     onRendererReady(gl);
   }, [gl, onRendererReady]);
+
+  useEffect(() => {
+    if (assetStatus !== 'loaded') return;
+    const rafId = requestAnimationFrame(() => {
+      const current = useAppStore.getState().sceneMetrics;
+      if (current) {
+        setSceneMetrics({
+          ...current,
+          drawCalls: gl.info.render.calls,
+          textures: gl.info.memory.textures,
+        });
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [assetStatus, gl, setSceneMetrics]);
 
   useEffect(() => {
     gl.xr.enabled = Boolean(xrSupported);

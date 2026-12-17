@@ -10,13 +10,14 @@ export interface LoadedGLBResult {
 
 /**
  * Verifica primero si el archivo GLB existe realmente (evitando falsos positivos
- * por el fallback HTML de Vite SPA) y lo carga sin alterar materiales,
- * texturas, geometría ni proporciones.
+ * por el fallback HTML de Vite SPA) y lo carga sin alterar geometría ni proporciones.
+ * Aplica únicamente normalizaciones de compatibilidad Three.js (canales UV y normalMap inválido).
  */
 export async function loadLaunchComplexGLB(
   url: string,
   onProgress?: (percent: number) => void
 ): Promise<LoadedGLBResult> {
+  const startTime = performance.now();
   const headResp = await fetch(url, { method: 'HEAD' });
   const contentType = headResp.headers.get('content-type') ?? '';
 
@@ -40,7 +41,8 @@ export async function loadLaunchComplexGLB(
   });
 
   normalizeGLTFMaterials(gltf.scene);
-  const metrics = collectSceneMetrics(gltf.scene);
+  const loadTimeMs = Math.round(performance.now() - startTime);
+  const metrics = collectSceneMetrics(gltf.scene, loadTimeMs);
 
   return {
     status: 'loaded',
@@ -50,8 +52,12 @@ export async function loadLaunchComplexGLB(
 }
 
 /**
- * Corrige únicamente canales UV inválidos (texCoord: -1) en tiempo de carga
- * sin alterar materiales, texturas, geometría ni proporciones del GLB original.
+ * Normaliza en tiempo de carga sin modificar el .glb en disco:
+ * 1) Canales UV negativos (texCoord: -1) -> canal 0.
+ * 2) Desacopla normalMap cuando Blender exportó erróneamente el mapa de rugosidad
+ *    en escala de grises (Atlantis_Exterior_Atlas_Roughness) como normalTexture,
+ *    lo cual invertía normales por cara en Three.js.
+ * 3) Verifica colorSpace de texturas (sRGB para albedo, NoColorSpace para roughness/metalness).
  */
 function normalizeGLTFMaterials(root: THREE.Object3D): void {
   root.traverse((obj) => {
@@ -59,19 +65,45 @@ function normalizeGLTFMaterials(root: THREE.Object3D): void {
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const mat of mats) {
       if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
-      const textures = [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap];
-      for (const tex of textures) {
-        if (tex && tex.channel < 0) {
-          tex.channel = 0;
+
+      if (mat.map) {
+        if (mat.map.channel < 0) mat.map.channel = 0;
+        mat.map.colorSpace = THREE.SRGBColorSpace;
+      }
+
+      if (mat.roughnessMap) {
+        if (mat.roughnessMap.channel < 0) mat.roughnessMap.channel = 0;
+        mat.roughnessMap.colorSpace = THREE.NoColorSpace;
+      }
+
+      if (mat.metalnessMap) {
+        if (mat.metalnessMap.channel < 0) mat.metalnessMap.channel = 0;
+        mat.metalnessMap.colorSpace = THREE.NoColorSpace;
+      }
+
+      if (mat.normalMap) {
+        const texName = mat.normalMap.name || mat.normalMap.userData?.name || '';
+        if (texName.includes('Roughness')) {
+          mat.normalMap = null;
+          mat.needsUpdate = true;
+        } else if (mat.normalMap.channel < 0) {
+          mat.normalMap.channel = 0;
         }
+      }
+
+      if (mat.name === 'Mat_Atlantis_Decals') {
+        mat.transparent = false;
+        mat.alphaTest = 0.45;
+        mat.needsUpdate = true;
       }
     }
   });
 }
 
-function collectSceneMetrics(root: THREE.Object3D): SceneMetrics {
+function collectSceneMetrics(root: THREE.Object3D, loadTimeMs: number): SceneMetrics {
   let meshes = 0;
   let triangles = 0;
+  const textureSet = new Set<string>();
 
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
@@ -82,6 +114,15 @@ function collectSceneMetrics(root: THREE.Object3D): SceneMetrics {
       } else if (geo.attributes.position) {
         triangles += geo.attributes.position.count / 3;
       }
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        for (const value of Object.values(mat)) {
+          if (value instanceof THREE.Texture) {
+            textureSet.add(value.uuid);
+          }
+        }
+      }
     }
   });
 
@@ -89,5 +130,7 @@ function collectSceneMetrics(root: THREE.Object3D): SceneMetrics {
     drawCalls: meshes,
     triangles: Math.round(triangles),
     meshes,
+    textures: textureSet.size,
+    loadTimeMs,
   };
 }
