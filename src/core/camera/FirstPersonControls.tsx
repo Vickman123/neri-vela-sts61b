@@ -219,6 +219,9 @@ export function FirstPersonControls() {
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
+      if (resolved.nextLevel && resolved.nextLevel !== state.observationLevel) {
+        useAppStore.setState({ observationLevel: resolved.nextLevel });
+      }
     }
 
     // Altura humana suave según el nivel de observación actual

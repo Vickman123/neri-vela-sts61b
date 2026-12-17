@@ -41,12 +41,12 @@ function finalizeTexture(
 }
 
 /**
- * Genera mapas PBR procedurales (albedo, roughness, bump) ligeros y repetibles
- * para materiales planos del GLB sin modificar el archivo .glb en disco.
+ * Genera mapas PBR multi-escala (512x512) con desgaste discreto, juntas de expansión,
+ * huellas de rodamiento en vialidades y variación de rugosidad realista.
  */
 export function getProceduralPBRSet(
   kind: 'concrete' | 'steel' | 'foam' | 'terrain' | 'road' | 'srb',
-  size = 256
+  size = 512
 ): ProceduralPBRSet {
   const key = `${kind}_${size}`;
   const cached = textureCache.get(key);
@@ -66,51 +66,49 @@ export function getProceduralPBRSet(
         const idx = (y * size + x) * 4;
         const n1 = seededNoise(x, y, 1);
         const n2 = seededNoise(Math.floor(x / 4), Math.floor(y / 4), 2);
-        const n3 = seededNoise(Math.floor(x / 16), Math.floor(y / 16), 3);
+        const n3 = seededNoise(Math.floor(x / 24), Math.floor(y / 24), 3);
+        const nMacro = seededNoise(Math.floor(x / 64), Math.floor(y / 64), 7);
 
         let alb = 225;
         let rgh = 200;
         let bmp = 128;
 
         if (kind === 'concrete') {
-          // Juntas de expansión y textura industrial de concreto
-          const joint = x % 64 === 0 || y % 64 === 0 ? -36 : 0;
-          const stain = (n3 - 0.5) * 26;
-          const grit = (n1 - 0.5) * 18 + (n2 - 0.5) * 14;
-          alb = Math.max(145, Math.min(248, 224 + grit + stain + joint));
-          rgh = Math.max(185, Math.min(248, 215 + (n2 - 0.5) * 35));
-          bmp = Math.max(60, Math.min(210, 128 + grit + joint * 1.4));
+          const joint = x % 128 === 0 || y % 128 === 0 ? -32 : 0;
+          const stain = (nMacro - 0.5) * 28 + (n3 - 0.5) * 18;
+          const grit = (n1 - 0.5) * 14 + (n2 - 0.5) * 12;
+          alb = Math.max(150, Math.min(242, 222 + grit + stain + joint));
+          rgh = Math.max(190, Math.min(248, 218 + (n3 - 0.5) * 28));
+          bmp = Math.max(65, Math.min(205, 128 + grit + joint * 1.3));
         } else if (kind === 'steel') {
-          // Acero pintado industrial con vetas de acabado y variación de rugosidad
-          const seam = y % 64 === 0 ? -24 : 0;
-          const wear = (n3 - 0.5) * 22 + (n2 - 0.5) * 14;
-          alb = Math.max(175, Math.min(250, 228 + wear + seam));
-          rgh = Math.max(95, Math.min(185, 132 + (n2 - 0.5) * 48));
-          bmp = Math.max(85, Math.min(180, 128 + (n1 - 0.5) * 14 + seam));
+          const seam = y % 128 === 0 || x % 256 === 0 ? -20 : 0;
+          const wear = (nMacro - 0.5) * 20 + (n3 - 0.5) * 16 + (n2 - 0.5) * 10;
+          alb = Math.max(178, Math.min(245, 226 + wear + seam));
+          rgh = Math.max(105, Math.min(190, 142 + (n3 - 0.5) * 40));
+          bmp = Math.max(90, Math.min(175, 128 + (n1 - 0.5) * 12 + seam));
         } else if (kind === 'foam') {
-          // Espuma aislante SOFI del Tanque Externo
-          const grain = (n1 - 0.5) * 24 + (n2 - 0.5) * 18;
-          alb = Math.max(190, Math.min(255, 232 + grain + (n3 - 0.5) * 18));
-          rgh = Math.max(170, Math.min(235, 198 + (n2 - 0.5) * 32));
-          bmp = Math.max(70, Math.min(200, 128 + grain * 1.6));
+          const grain = (n1 - 0.5) * 20 + (n2 - 0.5) * 16 + (nMacro - 0.5) * 14;
+          alb = Math.max(192, Math.min(252, 232 + grain));
+          rgh = Math.max(175, Math.min(238, 205 + (n3 - 0.5) * 28));
+          bmp = Math.max(75, Math.min(195, 128 + grain * 1.4));
         } else if (kind === 'terrain') {
-          // Terreno costero de Florida (pastizal y arena compactada)
-          const patch = (n3 - 0.5) * 42 + (n2 - 0.5) * 26;
-          alb = Math.max(155, Math.min(245, 212 + patch + (n1 - 0.5) * 16));
-          rgh = Math.max(210, Math.min(252, 235 + (n2 - 0.5) * 22));
-          bmp = Math.max(75, Math.min(195, 128 + (n2 - 0.5) * 32));
+          const patch = (nMacro - 0.5) * 36 + (n3 - 0.5) * 24 + (n2 - 0.5) * 14;
+          alb = Math.max(152, Math.min(240, 210 + patch + (n1 - 0.5) * 12));
+          rgh = Math.max(212, Math.min(252, 236 + (n3 - 0.5) * 18));
+          bmp = Math.max(80, Math.min(190, 128 + (n2 - 0.5) * 28));
         } else if (kind === 'road') {
-          // Vialidades y grava compactada del Crawlerway
-          const gravel = (n1 - 0.5) * 30 + (n2 - 0.5) * 22;
-          alb = Math.max(165, Math.min(245, 215 + gravel));
-          rgh = Math.max(200, Math.min(250, 226 + (n1 - 0.5) * 24));
-          bmp = Math.max(70, Math.min(205, 128 + gravel * 1.4));
+          // Vialidades con huellas de rodamiento sutiles del Crawler-Transporter
+          const track =
+            Math.abs((x % 256) - 64) < 18 || Math.abs((x % 256) - 192) < 18 ? -16 : 0;
+          const gravel = (n1 - 0.5) * 26 + (n2 - 0.5) * 18 + (nMacro - 0.5) * 16;
+          alb = Math.max(155, Math.min(240, 214 + gravel + track));
+          rgh = Math.max(200, Math.min(250, 228 + (n3 - 0.5) * 22));
+          bmp = Math.max(75, Math.min(200, 128 + gravel * 1.3 + track * 0.5));
         } else {
-          // SRB blanco pintado con uniones sutiles
-          const band = y % 128 < 2 ? -18 : 0;
-          alb = Math.max(210, Math.min(255, 242 + (n2 - 0.5) * 10 + band));
-          rgh = Math.max(105, Math.min(165, 128 + (n2 - 0.5) * 26));
-          bmp = Math.max(100, Math.min(160, 128 + band));
+          const band = y % 256 < 2 ? -14 : 0;
+          alb = Math.max(212, Math.min(250, 240 + (n3 - 0.5) * 10 + band));
+          rgh = Math.max(115, Math.min(172, 138 + (n2 - 0.5) * 24));
+          bmp = Math.max(105, Math.min(155, 128 + band));
         }
 
         aImg.data[idx] = alb;
@@ -135,7 +133,7 @@ export function getProceduralPBRSet(
     bCtx.putImageData(bImg, 0, 0);
   }
 
-  const repeat = kind === 'terrain' ? 24 : kind === 'concrete' ? 10 : kind === 'road' ? 12 : 4;
+  const repeat = kind === 'terrain' ? 18 : kind === 'concrete' ? 7 : kind === 'road' ? 8 : 3;
   const set: ProceduralPBRSet = {
     map: finalizeTexture(albedoC, repeat, true),
     roughnessMap: finalizeTexture(roughC, repeat, false),
@@ -146,10 +144,6 @@ export function getProceduralPBRSet(
   return set;
 }
 
-/**
- * Genera UVs cúbicos ligeros en tiempo de carga únicamente para mallas del GLB
- * que fueron exportadas sin atributo UV, permitiendo mapear texturas PBR reales.
- */
 export function ensureBoxProjectedUVs(geometry: THREE.BufferGeometry): void {
   if (geometry.attributes.uv) return;
   const pos = geometry.attributes.position;
@@ -157,7 +151,7 @@ export function ensureBoxProjectedUVs(geometry: THREE.BufferGeometry): void {
   if (!pos || !norm) return;
 
   const uvs = new Float32Array(pos.count * 2);
-  const scale = 0.08;
+  const scale = 0.06;
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);

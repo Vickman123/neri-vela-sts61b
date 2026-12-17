@@ -14,7 +14,7 @@ export const RENDERER_CONFIG = {
   antialias: true,
   powerPreference: 'high-performance' as WebGLPowerPreference,
   toneMapping: THREE.ACESFilmicToneMapping,
-  toneMappingExposure: 0.95,
+  toneMappingExposure: 0.88,
   outputColorSpace: THREE.SRGBColorSpace,
   shadows: true,
   shadowMapType: THREE.PCFSoftShadowMap,

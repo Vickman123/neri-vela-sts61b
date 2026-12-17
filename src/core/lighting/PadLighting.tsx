@@ -20,7 +20,7 @@ export function PadLighting() {
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = isQuestProfile ? 0.65 : 0.72;
+    scene.environmentIntensity = isQuestProfile ? 0.5 : 0.45;
 
     return () => {
       scene.environment = null;
@@ -32,12 +32,12 @@ export function PadLighting() {
 
   return (
     <>
-      <ambientLight intensity={0.22} color="#dce8fa" />
-      <hemisphereLight args={['#cfe4ff', '#5d6659', 0.78]} />
+      <ambientLight intensity={0.18} color="#dce8fa" />
+      <hemisphereLight args={['#cfe4ff', '#596155', 0.62]} />
       <directionalLight
         position={[95, 115, 85]}
-        intensity={2.35}
-        color="#fff5e4"
+        intensity={1.65}
+        color="#fff6ea"
         castShadow={!isQuestProfile}
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}

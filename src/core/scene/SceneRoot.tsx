@@ -8,7 +8,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG, RENDERER_CONFIG } from '@/core/engine/rendererConfig';
-import { PostProcessingEffects } from '@/core/engine/PostProcessingEffects';
+import { PostProcessingEffects, sceneRenderStats } from '@/core/engine/PostProcessingEffects';
 import { PadLighting } from '@/core/lighting/PadLighting';
 import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
@@ -89,15 +89,18 @@ function XRLifecycleBridge({ onRendererReady }: SceneRootProps) {
       framesRef.current = 0;
       elapsedRef.current = 0;
 
-      const current = useAppStore.getState().sceneMetrics;
+      const state = useAppStore.getState();
+      const current = state.sceneMetrics;
       if (current) {
-        const hasRealRenderCounts = gl.info.render.triangles > 100;
+        const usingComposer = !state.xrSessionActive && state.graphicsProfile === 'desktop';
+        const calls = usingComposer ? sceneRenderStats.calls : gl.info.render.calls;
+        const triangles = usingComposer ? sceneRenderStats.triangles : gl.info.render.triangles;
         setSceneMetrics({
           ...current,
           fps,
           frameTimeMs,
-          drawCalls: hasRealRenderCounts ? gl.info.render.calls : current.meshes,
-          triangles: hasRealRenderCounts ? gl.info.render.triangles : current.triangles,
+          drawCalls: calls > 10 ? calls : current.meshes,
+          triangles: triangles > 100 ? triangles : current.triangles,
           textures: gl.info.memory.textures,
           geometries: gl.info.memory.geometries,
         });

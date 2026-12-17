@@ -127,6 +127,25 @@ export function isPositionWalkable(
 /**
  * Resuelve movimiento con deslizamiento por ejes (X luego Z) evitando atravesar estructuras.
  */
+export const MLP_RAMP_CORRIDOR = {
+  minX: -14.0,
+  maxX: -7.0,
+  topZ: 21.5,
+  bottomZ: 33.5,
+} as const;
+
+export function isInMLPRamp(x: number, z: number): boolean {
+  return (
+    x >= MLP_RAMP_CORRIDOR.minX &&
+    x <= MLP_RAMP_CORRIDOR.maxX &&
+    z >= MLP_RAMP_CORRIDOR.topZ &&
+    z <= MLP_RAMP_CORRIDOR.bottomZ
+  );
+}
+
+/**
+ * Resuelve movimiento con deslizamiento por ejes y acceso físico por la rampa/escalera de MLP-2.
+ */
 export function resolvePlayerMovement(
   currentX: number,
   currentZ: number,
@@ -134,13 +153,27 @@ export function resolvePlayerMovement(
   nextZ: number,
   colliders: Box2DBounds[],
   level: ObservationLevelId = 'A'
-): { x: number; z: number; collided: boolean } {
+): { x: number; z: number; collided: boolean; nextLevel?: ObservationLevelId } {
+  const inRamp = isInMLPRamp(nextX, nextZ) || isInMLPRamp(currentX, currentZ);
+
+  if (level === 'A' && inRamp) {
+    const x = Math.max(MLP_RAMP_CORRIDOR.minX, Math.min(MLP_RAMP_CORRIDOR.maxX, nextX));
+    const z = Math.max(EXPLORATION_LIMITS.minZ, Math.min(EXPLORATION_LIMITS.maxZ, nextZ));
+    if (z <= MLP_RAMP_CORRIDOR.topZ) {
+      return { x, z, collided: false, nextLevel: 'B' };
+    }
+    return { x, z, collided: false };
+  }
+
   const levelDef = OBSERVATION_LEVELS[level];
   if (levelDef.walkBounds) {
     const b = levelDef.walkBounds;
+    if (level === 'B' && inRamp && nextZ > b.maxZ) {
+      const x = Math.max(MLP_RAMP_CORRIDOR.minX, Math.min(MLP_RAMP_CORRIDOR.maxX, nextX));
+      return { x, z: nextZ, collided: false, nextLevel: 'A' };
+    }
     const x = Math.max(b.minX, Math.min(b.maxX, nextX));
     const z = Math.max(b.minZ, Math.min(b.maxZ, nextZ));
-    // En niveles elevados (B y C) evitamos atravesar el conjunto Atlantis/ET/SRB
     const hitsShuttle = colliders.some(
       (c) =>
         (c.name.startsWith('Atlantis_') ||
@@ -180,13 +213,23 @@ export function resolvePlayerMovement(
 }
 
 /**
- * Devuelve la altura del suelo bajo el usuario según su nivel de observación.
+ * Devuelve la altura del suelo bajo el usuario (incluyendo ascenso gradual por la rampa MLP-2).
  */
 export function getGroundHeightAt(
   x: number,
   z: number,
   level: ObservationLevelId = 'A'
 ): number {
+  if (isInMLPRamp(x, z)) {
+    const t =
+      (MLP_RAMP_CORRIDOR.bottomZ - z) /
+      (MLP_RAMP_CORRIDOR.bottomZ - MLP_RAMP_CORRIDOR.topZ);
+    const clampedT = Math.max(0, Math.min(1, t));
+    return (
+      EXPLORATION_LIMITS.apronHeight +
+      clampedT * (OBSERVATION_LEVELS.B.floorY - EXPLORATION_LIMITS.apronHeight)
+    );
+  }
   if (level !== 'A') {
     return OBSERVATION_LEVELS[level].floorY;
   }
