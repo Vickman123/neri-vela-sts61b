@@ -1,3 +1,8 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { SceneMetrics } from '@/app/store';

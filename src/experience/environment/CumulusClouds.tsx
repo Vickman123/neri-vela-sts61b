@@ -1,3 +1,8 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';

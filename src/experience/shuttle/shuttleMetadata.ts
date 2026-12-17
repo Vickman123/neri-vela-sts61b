@@ -1,3 +1,8 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
 /**
  * Nombres canónicos de nodos del GLB v17 exportado desde Blender
  * para futuras consultas espaciales sin alterar la jerarquía original.

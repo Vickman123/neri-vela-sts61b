@@ -1,3 +1,8 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
 /**
  * Base para gestión futura de audio espacial y locuciones de misión.
  * No carga activos externos todavía en esta fase de inicialización.

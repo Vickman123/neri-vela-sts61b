@@ -1,4 +1,9 @@
-import { useCallback } from 'react';
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
+import { useCallback, useEffect } from 'react';
 import { useAppStore } from '@/app/store';
 import { useWebXRSupport } from '@/hooks/useWebXRSupport';
 import { StartScreen } from '@/components/interface/StartScreen';
@@ -11,6 +16,27 @@ export function App() {
   const viewMode = useAppStore((s) => s.viewMode);
   const setViewMode = useAppStore((s) => s.setViewMode);
   const setPendingXRSession = useAppStore((s) => s.setPendingXRSession);
+
+  // Protección anti-copy básica en cliente (clic derecho, arrastre y atajos de copia/guardado)
+  useEffect(() => {
+    const preventContext = (e: MouseEvent) => e.preventDefault();
+    const preventDrag = (e: DragEvent) => e.preventDefault();
+    const preventCopyShortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ['c', 's', 'u'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('contextmenu', preventContext);
+    document.addEventListener('dragstart', preventDrag);
+    document.addEventListener('keydown', preventCopyShortcuts);
+
+    return () => {
+      document.removeEventListener('contextmenu', preventContext);
+      document.removeEventListener('dragstart', preventDrag);
+      document.removeEventListener('keydown', preventCopyShortcuts);
+    };
+  }, []);
 
   const handleStartDesktop = useCallback(() => {
     setViewMode('desktop');

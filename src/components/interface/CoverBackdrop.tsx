@@ -1,3 +1,8 @@
+/*
+ * Hecho por Víctor Manuel Carreño Garavito
+ * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
+ * Protección de autoría — Uso y reproducción no autorizada prohibida.
+ */
 /**
  * Capa A: Fondo espacial independiente (cielo azul marino, estrellas lentas,
  * franjas arcoíris vintage de los años 80, curvatura terrestre y desgaste sutil).
