@@ -55,6 +55,12 @@ interface AppState {
   observationLevel: ObservationLevelId;
   levelTeleportSeq: number;
   stairPrompt: string | null;
+  elevatorY: number;
+  elevatorFloor: ObservationLevelId;
+  elevatorTargetFloor: ObservationLevelId;
+  elevatorDoorsOpen: boolean;
+  elevatorRiding: boolean;
+  elevatorMoving: boolean;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -74,6 +80,14 @@ interface AppState {
   setGraphicsProfile: (profile: GraphicsProfile) => void;
   requestObservationLevel: (level: ObservationLevelId) => void;
   setStairPrompt: (prompt: string | null) => void;
+  callElevatorTo: (floor: ObservationLevelId) => void;
+  setElevatorState: (patch: {
+    elevatorY?: number;
+    elevatorFloor?: ObservationLevelId;
+    elevatorDoorsOpen?: boolean;
+    elevatorRiding?: boolean;
+    elevatorMoving?: boolean;
+  }) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -99,6 +113,12 @@ export const useAppStore = create<AppState>((set) => ({
   observationLevel: 'A',
   levelTeleportSeq: 0,
   stairPrompt: null,
+  elevatorY: 11.6,
+  elevatorFloor: 'B',
+  elevatorTargetFloor: 'B',
+  elevatorDoorsOpen: true,
+  elevatorRiding: false,
+  elevatorMoving: false,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -123,6 +143,17 @@ export const useAppStore = create<AppState>((set) => ({
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),
   setGraphicsProfile: (graphicsProfile) => set({ graphicsProfile }),
   requestObservationLevel: (observationLevel) =>
-    set((s) => ({ observationLevel, levelTeleportSeq: s.levelTeleportSeq + 1 })),
+    set((s) => ({
+      observationLevel,
+      elevatorRiding: false,
+      levelTeleportSeq: s.levelTeleportSeq + 1,
+    })),
   setStairPrompt: (stairPrompt) => set({ stairPrompt }),
+  callElevatorTo: (floor) =>
+    set({
+      elevatorTargetFloor: floor,
+      elevatorMoving: true,
+      elevatorDoorsOpen: false,
+    }),
+  setElevatorState: (patch) => set(patch),
 }));

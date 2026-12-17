@@ -31,7 +31,7 @@ export const OBSERVATION_LEVELS: Record<ObservationLevelId, ObservationLevelDef>
     floorY: 11.6,
     position: [-12, 11.6, 20],
     lookAt: [0, 20, -2],
-    walkBounds: { minX: -18.5, maxX: 18.5, minZ: -21.5, maxZ: 21.5 },
+    walkBounds: { minX: -18.5, maxX: 18.5, minZ: -21.5, maxZ: 23.5 },
   },
   C: {
     id: 'C',
@@ -40,6 +40,6 @@ export const OBSERVATION_LEVELS: Record<ObservationLevelId, ObservationLevelDef>
     floorY: 42.0,
     position: [-15.5, 42.0, 2.0],
     lookAt: [0, 41, 4],
-    walkBounds: { minX: -22, maxX: -12, minZ: -12, maxZ: 8 },
+    walkBounds: { minX: -22.2, maxX: -13.0, minZ: -10.5, maxZ: 4.5 },
   },
 };

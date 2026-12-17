@@ -10,8 +10,9 @@ import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
 import {
   EXPLORATION_LIMITS,
+  getContextualPrompt,
   getGroundHeightAt,
-  getStairProximityPrompt,
+  isInElevatorCabin,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
 import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
@@ -88,6 +89,20 @@ export function FirstPersonControls() {
         case 'ShiftRight':
           keysRef.current.sprint = true;
           break;
+        case 'KeyE': {
+          const st = useAppStore.getState();
+          if (st.stairPrompt === 'E · Interactuar con elevador' && !st.elevatorMoving) {
+            if (isInElevatorCabin(camera.position.x, camera.position.z)) {
+              const nextFloor =
+                st.elevatorFloor === 'A' ? 'B' : st.elevatorFloor === 'B' ? 'C' : 'B';
+              st.setElevatorState({ elevatorRiding: true });
+              st.callElevatorTo(nextFloor);
+            } else {
+              st.callElevatorTo(st.observationLevel);
+            }
+          }
+          break;
+        }
       }
     };
 
@@ -216,26 +231,47 @@ export function FirstPersonControls() {
         nextX,
         nextZ,
         state.colliders,
-        state.observationLevel
+        state.observationLevel,
+        state.elevatorFloor,
+        state.elevatorDoorsOpen,
+        state.elevatorMoving
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
       if (resolved.nextLevel && resolved.nextLevel !== state.observationLevel) {
         useAppStore.setState({ observationLevel: resolved.nextLevel });
       }
+      if (resolved.ridingElevator !== undefined && resolved.ridingElevator !== state.elevatorRiding) {
+        state.setElevatorState({ elevatorRiding: resolved.ridingElevator });
+      }
     }
 
-    // Altura humana suave según el nivel de observación y escaleras
-    const activeLevel = useAppStore.getState().observationLevel;
+    // Altura continua del suelo o cabina del elevador
+    const liveState = useAppStore.getState();
     const targetEyeY =
-      getGroundHeightAt(camera.position.x, camera.position.z, activeLevel) +
-      EXPLORATION_LIMITS.eyeHeight;
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 10, dt);
+      getGroundHeightAt(
+        camera.position.x,
+        camera.position.z,
+        liveState.observationLevel,
+        liveState.elevatorY,
+        liveState.elevatorRiding
+      ) + EXPLORATION_LIMITS.eyeHeight;
 
-    // Indicador discreto de escalera ('W — SUBIR')
-    const prompt = getStairProximityPrompt(camera.position.x, camera.position.z, activeLevel);
-    if (prompt !== state.stairPrompt) {
-      state.setStairPrompt(prompt);
+    if (liveState.elevatorMoving && liveState.elevatorRiding) {
+      camera.position.y = targetEyeY;
+    } else {
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
+    }
+
+    // Indicador contextual discreto
+    const prompt = getContextualPrompt(
+      camera.position.x,
+      camera.position.z,
+      liveState.observationLevel,
+      liveState.elevatorMoving
+    );
+    if (prompt !== liveState.stairPrompt) {
+      liveState.setStairPrompt(prompt);
     }
   });
 

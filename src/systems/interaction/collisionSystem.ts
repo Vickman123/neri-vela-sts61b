@@ -24,34 +24,41 @@ export const EXPLORATION_LIMITS = {
   apronHeight: 0.8,
   terrainHeight: 0.0,
   eyeHeight: 1.72,
-  playerRadius: 0.9,
+  playerRadius: 0.85,
 } as const;
 
 /**
- * Corredores físicos continuos:
- * 1) Rampa/escalera A <-> B (MLP_Access_Stairs_And_Bridge)
- * 2) Pasarela MLP <-> Base FSS (B)
- * 3) Escalera/acceso vertical FSS B <-> C
+ * Torre de escaleras metálica en 2 tramos (ida y vuelta) en la esquina suroeste de MLP-2:
+ * - Tramo 1: x [-14.2, -11.2], z [25.0 -> 33.0], Y: 0.8 m -> 6.2 m
+ * - Descanso intermedio: x [-14.2, -7.8], z [33.0, 35.2], Y: 6.2 m
+ * - Tramo 2: x [-10.8, -7.8], z [33.0 -> 23.5], Y: 6.2 m -> 11.6 m
  */
-export const MLP_RAMP_CORRIDOR = {
-  minX: -14.0,
-  maxX: -7.0,
-  topZ: 21.5,
-  bottomZ: 33.5,
+export const MLP_STAIR_TOWER = {
+  flight1: { minX: -14.2, maxX: -11.2, minZ: 25.0, maxZ: 33.0, yStart: 0.8, yEnd: 6.2 },
+  landing: { minX: -14.2, maxX: -7.8, minZ: 33.0, maxZ: 35.2, y: 6.2 },
+  flight2: { minX: -10.8, maxX: -7.8, minZ: 23.5, maxZ: 33.0, yStart: 6.2, yEnd: 11.6 },
 } as const;
 
-export const FSS_BRIDGE_CORRIDOR = {
-  minX: -24.5,
+/**
+ * Pasarela metálica MLP-2 <-> Elevador industrial FSS (Y = 11.6 m)
+ */
+export const FSS_BRIDGE = {
+  minX: -22.2,
   maxX: -18.0,
-  minZ: -13.0,
-  maxZ: -7.5,
+  minZ: -10.0,
+  maxZ: -6.0,
 } as const;
 
-export const FSS_STAIR_CORRIDOR = {
-  minX: -24.5,
-  maxX: -18.5,
-  bottomZ: -12.0,
-  topZ: 2.0,
+/**
+ * Cabina del elevador industrial dentro de la estructura FSS
+ */
+export const FSS_ELEVATOR_CABIN = {
+  minX: -25.4,
+  maxX: -22.2,
+  minZ: -9.8,
+  maxZ: -6.2,
+  centerX: -23.8,
+  centerZ: -8.0,
 } as const;
 
 const COLLIDER_OBJECT_PREFIXES = [
@@ -108,56 +115,72 @@ export function buildStructuralColliders(root: THREE.Object3D): Box2DBounds[] {
   return colliders;
 }
 
-export function isInMLPRamp(x: number, z: number): boolean {
-  return (
-    x >= MLP_RAMP_CORRIDOR.minX &&
-    x <= MLP_RAMP_CORRIDOR.maxX &&
-    z >= MLP_RAMP_CORRIDOR.topZ &&
-    z <= MLP_RAMP_CORRIDOR.bottomZ
-  );
+export function isInFlight1(x: number, z: number): boolean {
+  const f = MLP_STAIR_TOWER.flight1;
+  return x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ;
+}
+
+export function isInMidLanding(x: number, z: number): boolean {
+  const l = MLP_STAIR_TOWER.landing;
+  return x >= l.minX && x <= l.maxX && z >= l.minZ && z <= l.maxZ;
+}
+
+export function isInFlight2(x: number, z: number): boolean {
+  const f = MLP_STAIR_TOWER.flight2;
+  return x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ;
+}
+
+export function isInMLPStairTower(x: number, z: number): boolean {
+  return isInFlight1(x, z) || isInMidLanding(x, z) || isInFlight2(x, z);
 }
 
 export function isInFSSBridge(x: number, z: number): boolean {
+  return x >= FSS_BRIDGE.minX && x <= FSS_BRIDGE.maxX && z >= FSS_BRIDGE.minZ && z <= FSS_BRIDGE.maxZ;
+}
+
+export function isInElevatorCabin(x: number, z: number): boolean {
   return (
-    x >= FSS_BRIDGE_CORRIDOR.minX &&
-    x <= FSS_BRIDGE_CORRIDOR.maxX &&
-    z >= FSS_BRIDGE_CORRIDOR.minZ &&
-    z <= FSS_BRIDGE_CORRIDOR.maxZ
+    x >= FSS_ELEVATOR_CABIN.minX &&
+    x <= FSS_ELEVATOR_CABIN.maxX &&
+    z >= FSS_ELEVATOR_CABIN.minZ &&
+    z <= FSS_ELEVATOR_CABIN.maxZ
   );
 }
 
-export function isInFSSStairs(x: number, z: number): boolean {
-  return (
-    x >= FSS_STAIR_CORRIDOR.minX &&
-    x <= FSS_STAIR_CORRIDOR.maxX &&
-    z >= FSS_STAIR_CORRIDOR.bottomZ &&
-    z <= FSS_STAIR_CORRIDOR.topZ
-  );
+export function isNearElevatorDoor(x: number, z: number, level: ObservationLevelId): boolean {
+  if (isInElevatorCabin(x, z)) return true;
+  if (level === 'B' || level === 'C') {
+    return x >= -22.5 && x <= -19.5 && z >= -10.5 && z <= -5.5;
+  }
+  if (level === 'A') {
+    return x >= -26.5 && x <= -20.5 && z >= -11.0 && z <= -4.5;
+  }
+  return false;
 }
 
 /**
- * Devuelve 'W — SUBIR' cuando el usuario se aproxima o está en una escalera de ascenso.
+ * Indicadores contextuales discretos:
+ * - 'E · Interactuar con elevador'
+ * - 'W · Subir escaleras' / 'S · Bajar escaleras'
  */
-export function getStairProximityPrompt(
+export function getContextualPrompt(
   x: number,
   z: number,
-  level: ObservationLevelId
+  level: ObservationLevelId,
+  elevatorMoving: boolean
 ): string | null {
-  if (level === 'A') {
-    const nearMLPRamp =
-      x >= MLP_RAMP_CORRIDOR.minX - 3 &&
-      x <= MLP_RAMP_CORRIDOR.maxX + 3 &&
-      z >= MLP_RAMP_CORRIDOR.topZ &&
-      z <= MLP_RAMP_CORRIDOR.bottomZ + 5;
-    if (nearMLPRamp) return 'W — SUBIR';
+  if (elevatorMoving) return null;
+  if (isNearElevatorDoor(x, z, level)) {
+    return 'E · Interactuar con elevador';
   }
-  if (level === 'B') {
-    const nearFSSAccess =
-      x >= FSS_STAIR_CORRIDOR.minX - 2 &&
-      x <= -15.5 &&
-      z >= FSS_STAIR_CORRIDOR.bottomZ - 3 &&
-      z <= FSS_STAIR_CORRIDOR.topZ;
-    if (nearFSSAccess) return 'W — SUBIR';
+  if (isInFlight1(x, z) || isInFlight2(x, z) || isInMidLanding(x, z)) {
+    return level === 'A' ? 'W · Subir escaleras' : 'S · Bajar escaleras';
+  }
+  if (level === 'A' && x >= -15.5 && x <= -10.0 && z >= 23.0 && z <= 27.0) {
+    return 'W · Subir escaleras';
+  }
+  if (level === 'B' && x >= -11.5 && x <= -7.0 && z >= 20.5 && z <= 24.5) {
+    return 'S · Bajar escaleras';
   }
   return null;
 }
@@ -192,9 +215,16 @@ export function isPositionWalkable(
   return true;
 }
 
+export interface MovementResult {
+  x: number;
+  z: number;
+  collided: boolean;
+  nextLevel?: ObservationLevelId;
+  ridingElevator?: boolean;
+}
+
 /**
- * Resuelve movimiento físico continuo entre Terreno (A) -> Escaleras MLP -> Cubierta MLP-2 (B)
- * -> Pasarela FSS -> Escalera vertical FSS -> Torre FSS (C).
+ * Resuelve movimiento físico continuo sin teletransportaciones involuntarias.
  */
 export function resolvePlayerMovement(
   currentX: number,
@@ -202,45 +232,82 @@ export function resolvePlayerMovement(
   nextX: number,
   nextZ: number,
   colliders: Box2DBounds[],
-  level: ObservationLevelId = 'A'
-): { x: number; z: number; collided: boolean; nextLevel?: ObservationLevelId } {
-  const inMLPRamp = isInMLPRamp(nextX, nextZ) || isInMLPRamp(currentX, currentZ);
-
-  // Nivel A <-> Rampa MLP-2
-  if (level === 'A' && inMLPRamp) {
-    const x = Math.max(MLP_RAMP_CORRIDOR.minX, Math.min(MLP_RAMP_CORRIDOR.maxX, nextX));
-    const z = Math.max(EXPLORATION_LIMITS.minZ, Math.min(EXPLORATION_LIMITS.maxZ, nextZ));
-    if (z <= MLP_RAMP_CORRIDOR.topZ) {
-      return { x, z, collided: false, nextLevel: 'B' };
-    }
-    return { x, z, collided: false };
+  level: ObservationLevelId,
+  elevatorFloor: ObservationLevelId,
+  elevatorDoorsOpen: boolean,
+  elevatorMoving: boolean
+): MovementResult {
+  if (elevatorMoving) {
+    return { x: currentX, z: currentZ, collided: false, ridingElevator: true };
   }
 
-  // Nivel B (Cubierta MLP-2) <-> Pasarela y Escalera FSS -> Nivel C
+  const canEnterCabin = elevatorDoorsOpen && elevatorFloor === level;
+
+  // Dentro de la cabina del elevador
+  if (isInElevatorCabin(currentX, currentZ)) {
+    if (!canEnterCabin) {
+      const x = Math.max(FSS_ELEVATOR_CABIN.minX + 0.4, Math.min(FSS_ELEVATOR_CABIN.maxX - 0.4, nextX));
+      const z = Math.max(FSS_ELEVATOR_CABIN.minZ + 0.4, Math.min(FSS_ELEVATOR_CABIN.maxZ - 0.4, nextZ));
+      return { x, z, collided: x !== nextX || z !== nextZ, ridingElevator: true };
+    }
+    if (nextX <= FSS_ELEVATOR_CABIN.maxX && isInElevatorCabin(nextX, nextZ)) {
+      return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
+    }
+    // Salir por puerta este hacia pasarela/plataforma
+    if (nextX > FSS_ELEVATOR_CABIN.maxX && nextZ >= -9.8 && nextZ <= -6.2) {
+      return { x: nextX, z: nextZ, collided: false, ridingElevator: false };
+    }
+    return { x: currentX, z: currentZ, collided: true, ridingElevator: true };
+  }
+
+  // Torre de escaleras 2 tramos (A <-> B)
+  if (isInMLPStairTower(currentX, currentZ) || (level === 'A' && isInFlight1(nextX, nextZ))) {
+    const f1 = MLP_STAIR_TOWER.flight1;
+    const f2 = MLP_STAIR_TOWER.flight2;
+    const l = MLP_STAIR_TOWER.landing;
+
+    // Permitir salir por la base de Tramo 1 hacia Nivel A
+    if (isInFlight1(currentX, currentZ) && nextZ < f1.minZ) {
+      return { x: nextX, z: nextZ, collided: false, nextLevel: 'A' };
+    }
+    // Permitir salir por la cima de Tramo 2 hacia Nivel B (MLP-2)
+    if (isInFlight2(currentX, currentZ) && nextZ < f2.minZ) {
+      return { x: nextX, z: nextZ, collided: false, nextLevel: 'B' };
+    }
+
+    // Mantener dentro de los barandales de la torre de escaleras
+    if (isInMidLanding(nextX, nextZ)) {
+      return { x: nextX, z: nextZ, collided: false };
+    }
+    if (isInFlight1(nextX, nextZ) && (isInFlight1(currentX, currentZ) || isInMidLanding(currentX, currentZ) || level === 'A')) {
+      return { x: nextX, z: nextZ, collided: false };
+    }
+    if (isInFlight2(nextX, nextZ) && (isInFlight2(currentX, currentZ) || isInMidLanding(currentX, currentZ) || level === 'B')) {
+      return { x: nextX, z: nextZ, collided: false };
+    }
+
+    // Deslizamiento contra barandales
+    const clampZ = Math.max(f2.minZ - 0.5, Math.min(l.maxZ - 0.4, nextZ));
+    return { x: currentX, z: isInMLPStairTower(currentX, clampZ) ? clampZ : currentZ, collided: true };
+  }
+
+  // Nivel B (Cubierta MLP-2 + Pasarela FSS)
   if (level === 'B') {
     const b = OBSERVATION_LEVELS.B.walkBounds!;
 
-    // Bajar de vuelta por rampa MLP-2 hacia Nivel A
-    if (inMLPRamp && nextZ > b.maxZ) {
-      const x = Math.max(MLP_RAMP_CORRIDOR.minX, Math.min(MLP_RAMP_CORRIDOR.maxX, nextX));
-      return { x, z: nextZ, collided: false, nextLevel: 'A' };
+    // Entrar a Tramo 2 para bajar hacia Nivel A
+    if (isInFlight2(nextX, nextZ)) {
+      return { x: nextX, z: nextZ, collided: false };
     }
 
-    // Cruzar por la pasarela hacia la escalera vertical FSS
+    // Entrar a pasarela hacia elevador FSS
     if (isInFSSBridge(nextX, nextZ) || isInFSSBridge(currentX, currentZ)) {
-      const x = Math.max(FSS_BRIDGE_CORRIDOR.minX, Math.min(b.maxX, nextX));
-      const z = Math.max(FSS_BRIDGE_CORRIDOR.minZ, Math.min(FSS_BRIDGE_CORRIDOR.maxZ, nextZ));
-      return { x, z, collided: false };
-    }
-
-    // Ascender por la escalera vertical FSS hacia Nivel C
-    if (isInFSSStairs(nextX, nextZ) || isInFSSStairs(currentX, currentZ)) {
-      const x = Math.max(FSS_STAIR_CORRIDOR.minX, Math.min(FSS_STAIR_CORRIDOR.maxX, nextX));
-      const z = Math.max(FSS_STAIR_CORRIDOR.bottomZ, Math.min(FSS_STAIR_CORRIDOR.topZ + 1, nextZ));
-      if (z >= FSS_STAIR_CORRIDOR.topZ) {
-        return { x: -18.5, z: 2.0, collided: false, nextLevel: 'C' };
+      if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+        return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
       }
-      return { x, z, collided: false };
+      const x = Math.max(FSS_BRIDGE.minX + 0.3, Math.min(b.maxX, nextX));
+      const z = Math.max(FSS_BRIDGE.minZ + 0.3, Math.min(FSS_BRIDGE.maxZ - 0.3, nextZ));
+      return { x, z, collided: x !== nextX || z !== nextZ };
     }
 
     const x = Math.max(b.minX, Math.min(b.maxX, nextX));
@@ -261,23 +328,22 @@ export function resolvePlayerMovement(
     return { x, z, collided: x !== nextX || z !== nextZ };
   }
 
-  // Nivel C (Torre FSS) <-> Descenso por escalera FSS hacia Nivel B
+  // Nivel C (Torre FSS)
   if (level === 'C') {
-    const cBounds = OBSERVATION_LEVELS.C.walkBounds!;
-    if (isInFSSStairs(nextX, nextZ) && nextZ < FSS_STAIR_CORRIDOR.topZ - 0.5) {
-      const x = Math.max(FSS_STAIR_CORRIDOR.minX, Math.min(FSS_STAIR_CORRIDOR.maxX, nextX));
-      const z = Math.max(FSS_STAIR_CORRIDOR.bottomZ, nextZ);
-      if (z <= FSS_STAIR_CORRIDOR.bottomZ + 0.5) {
-        return { x: -18.5, z: -10.5, collided: false, nextLevel: 'B' };
-      }
-      return { x, z, collided: false };
+    if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+      return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
     }
+    const cBounds = OBSERVATION_LEVELS.C.walkBounds!;
     const x = Math.max(cBounds.minX, Math.min(cBounds.maxX, nextX));
     const z = Math.max(cBounds.minZ, Math.min(cBounds.maxZ, nextZ));
     return { x, z, collided: x !== nextX || z !== nextZ };
   }
 
   // Nivel A (Terreno y Apron)
+  if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+    return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
+  }
+
   const clampedX = Math.max(EXPLORATION_LIMITS.minX, Math.min(EXPLORATION_LIMITS.maxX, nextX));
   const clampedZ = Math.max(EXPLORATION_LIMITS.minZ, Math.min(EXPLORATION_LIMITS.maxZ, nextZ));
 
@@ -301,32 +367,30 @@ export function resolvePlayerMovement(
 }
 
 /**
- * Devuelve la altura continua del suelo bajo el usuario (terreno, rampas y plataformas).
+ * Altura física continua del suelo bajo el usuario (terreno, torre de escaleras, pasarela o elevador).
  */
 export function getGroundHeightAt(
   x: number,
   z: number,
-  level: ObservationLevelId = 'A'
+  level: ObservationLevelId = 'A',
+  elevatorY = 0.8,
+  ridingElevator = false
 ): number {
-  if (isInMLPRamp(x, z)) {
-    const t =
-      (MLP_RAMP_CORRIDOR.bottomZ - z) /
-      (MLP_RAMP_CORRIDOR.bottomZ - MLP_RAMP_CORRIDOR.topZ);
-    const clampedT = Math.max(0, Math.min(1, t));
-    return (
-      EXPLORATION_LIMITS.apronHeight +
-      clampedT * (OBSERVATION_LEVELS.B.floorY - EXPLORATION_LIMITS.apronHeight)
-    );
+  if (ridingElevator || isInElevatorCabin(x, z)) {
+    return elevatorY;
   }
-  if (isInFSSStairs(x, z) && (level === 'B' || level === 'C')) {
-    const t =
-      (z - FSS_STAIR_CORRIDOR.bottomZ) /
-      (FSS_STAIR_CORRIDOR.topZ - FSS_STAIR_CORRIDOR.bottomZ);
-    const clampedT = Math.max(0, Math.min(1, t));
-    return (
-      OBSERVATION_LEVELS.B.floorY +
-      clampedT * (OBSERVATION_LEVELS.C.floorY - OBSERVATION_LEVELS.B.floorY)
-    );
+  if (isInFlight1(x, z)) {
+    const f = MLP_STAIR_TOWER.flight1;
+    const t = Math.max(0, Math.min(1, (z - f.minZ) / (f.maxZ - f.minZ)));
+    return f.yStart + t * (f.yEnd - f.yStart);
+  }
+  if (isInMidLanding(x, z)) {
+    return MLP_STAIR_TOWER.landing.y;
+  }
+  if (isInFlight2(x, z)) {
+    const f = MLP_STAIR_TOWER.flight2;
+    const t = Math.max(0, Math.min(1, (f.maxZ - z) / (f.maxZ - f.minZ)));
+    return f.yStart + t * (f.yEnd - f.yStart);
   }
   if (isInFSSBridge(x, z) && level === 'B') {
     return OBSERVATION_LEVELS.B.floorY;
