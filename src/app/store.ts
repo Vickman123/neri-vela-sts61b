@@ -54,6 +54,7 @@ interface AppState {
   graphicsProfile: GraphicsProfile;
   observationLevel: ObservationLevelId;
   levelTeleportSeq: number;
+  stairPrompt: string | null;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -72,6 +73,7 @@ interface AppState {
   setPointerLocked: (locked: boolean) => void;
   setGraphicsProfile: (profile: GraphicsProfile) => void;
   requestObservationLevel: (level: ObservationLevelId) => void;
+  setStairPrompt: (prompt: string | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -96,6 +98,7 @@ export const useAppStore = create<AppState>((set) => ({
   graphicsProfile: 'desktop',
   observationLevel: 'A',
   levelTeleportSeq: 0,
+  stairPrompt: null,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -121,4 +124,5 @@ export const useAppStore = create<AppState>((set) => ({
   setGraphicsProfile: (graphicsProfile) => set({ graphicsProfile }),
   requestObservationLevel: (observationLevel) =>
     set((s) => ({ observationLevel, levelTeleportSeq: s.levelTeleportSeq + 1 })),
+  setStairPrompt: (stairPrompt) => set({ stairPrompt }),
 }));

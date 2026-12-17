@@ -31,6 +31,7 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const setGraphicsProfile = useAppStore((s) => s.setGraphicsProfile);
   const observationLevel = useAppStore((s) => s.observationLevel);
   const requestObservationLevel = useAppStore((s) => s.requestObservationLevel);
+  const stairPrompt = useAppStore((s) => s.stairPrompt);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
@@ -113,7 +114,14 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
         </div>
       </header>
 
-      <footer className="flex flex-wrap items-end justify-between gap-3">
+      <footer className="flex flex-col items-start gap-2.5">
+        {stairPrompt && (
+          <div className="rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
+            {stairPrompt}
+          </div>
+        )}
+
+        <div className="flex w-full flex-wrap items-end justify-between gap-3">
         <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-950/80 px-3.5 py-2 text-xs text-slate-300 backdrop-blur-md">
           <span className="inline-flex items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 text-sky-400" />
@@ -172,6 +180,7 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
             {vrError}
           </div>
         )}
+        </div>
       </footer>
     </div>
   );

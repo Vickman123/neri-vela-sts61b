@@ -13,6 +13,7 @@ import { PadLighting } from '@/core/lighting/PadLighting';
 import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
 import { LaunchComplexModel } from '@/experience/launch-complex/LaunchComplexModel';
+import { IndustrialAccessStairs } from '@/experience/launch-complex/IndustrialAccessStairs';
 import { CharacterSlot } from '@/experience/characters/CharacterSlot';
 import { XRControllers } from '@/xr/controllers/XRControllers';
 import { attachVRSessionToRenderer } from '@/xr/session/webxrSupport';
@@ -155,6 +156,7 @@ export function SceneRoot({ onRendererReady }: SceneRootProps) {
       <PadLighting />
       <PadEnvironment />
       <LaunchComplexModel active={active} />
+      {active && <IndustrialAccessStairs />}
       <CharacterSlot />
       <CameraRig />
       <PostProcessingEffects />

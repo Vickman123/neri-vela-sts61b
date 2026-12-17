@@ -11,6 +11,7 @@ import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
 import {
   EXPLORATION_LIMITS,
   getGroundHeightAt,
+  getStairProximityPrompt,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
 import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
@@ -224,11 +225,18 @@ export function FirstPersonControls() {
       }
     }
 
-    // Altura humana suave según el nivel de observación actual
+    // Altura humana suave según el nivel de observación y escaleras
+    const activeLevel = useAppStore.getState().observationLevel;
     const targetEyeY =
-      getGroundHeightAt(camera.position.x, camera.position.z, state.observationLevel) +
+      getGroundHeightAt(camera.position.x, camera.position.z, activeLevel) +
       EXPLORATION_LIMITS.eyeHeight;
     camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 10, dt);
+
+    // Indicador discreto de escalera ('W — SUBIR')
+    const prompt = getStairProximityPrompt(camera.position.x, camera.position.z, activeLevel);
+    if (prompt !== state.stairPrompt) {
+      state.setStairPrompt(prompt);
+    }
   });
 
   return null;
