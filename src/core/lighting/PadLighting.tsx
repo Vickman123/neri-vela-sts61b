@@ -2,9 +2,11 @@ import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { useAppStore } from '@/app/store';
 
 export function PadLighting() {
   const { gl, scene } = useThree();
+  const xrSessionActive = useAppStore((s) => s.xrSessionActive);
 
   useEffect(() => {
     const pmremGenerator = new THREE.PMREMGenerator(gl);
@@ -29,7 +31,7 @@ export function PadLighting() {
         position={[85, 130, 95]}
         intensity={1.95}
         color="#fff7eb"
-        castShadow
+        castShadow={!xrSessionActive}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={10}

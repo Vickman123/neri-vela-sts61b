@@ -1,23 +1,27 @@
-import { ArrowLeft, CheckCircle2, Glasses, Layers } from 'lucide-react';
+import { Activity, ArrowLeft, CheckCircle2, Glasses, Layers, LogOut } from 'lucide-react';
 import { useAppStore } from '@/app/store';
 import { MISSION_METADATA } from '@/data/missionInfo';
 import { formatNumber } from '@/utils/formatters';
+import { MetricsPanel } from './MetricsPanel';
 
 export interface HUDProps {
   onExitToMenu: () => void;
   onEnterVR: () => void;
+  onExitVR: () => void;
   vrError: string | null;
 }
 
-export function HUD({ onExitToMenu, onEnterVR, vrError }: HUDProps) {
+export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const assetStatus = useAppStore((s) => s.assetStatus);
   const sceneMetrics = useAppStore((s) => s.sceneMetrics);
   const xrSupported = useAppStore((s) => s.xrSupported);
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
+  const showMetricsPanel = useAppStore((s) => s.showMetricsPanel);
+  const toggleMetricsPanel = useAppStore((s) => s.toggleMetricsPanel);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md">
           <button
             type="button"
@@ -33,28 +37,55 @@ export function HUD({ onExitToMenu, onEnterVR, vrError }: HUDProps) {
           </span>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2.5">
-          {assetStatus === 'loaded' && sceneMetrics && (
-            <div className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-slate-950/80 px-3 py-2 text-xs text-emerald-300 backdrop-blur-md sm:inline-flex">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>
-                GLB cargado · {formatNumber(sceneMetrics.meshes)} mallas ·{' '}
-                {formatNumber(sceneMetrics.triangles)} triángulos · {sceneMetrics.textures} texturas ·{' '}
-                {sceneMetrics.loadTimeMs} ms
-              </span>
-            </div>
-          )}
+        <div className="flex flex-col items-end gap-2.5">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+            {assetStatus === 'loaded' && sceneMetrics && (
+              <div className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-slate-950/80 px-3 py-2 text-xs text-emerald-300 backdrop-blur-md sm:inline-flex">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>
+                  GLB cargado · {formatNumber(sceneMetrics.meshes)} mallas ·{' '}
+                  {formatNumber(sceneMetrics.triangles)} triángulos
+                </span>
+              </div>
+            )}
 
-          {xrSupported && !xrSessionActive && (
             <button
               type="button"
-              onClick={onEnterVR}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              onClick={toggleMetricsPanel}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition ${
+                showMetricsPanel
+                  ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
+                  : 'border-slate-800 bg-slate-950/80 text-slate-300 hover:bg-slate-900'
+              }`}
             >
-              <Glasses className="h-3.5 w-3.5" />
-              Entrar en VR
+              <Activity className="h-3.5 w-3.5" />
+              Métricas
             </button>
-          )}
+
+            {xrSupported && !xrSessionActive && (
+              <button
+                type="button"
+                onClick={onEnterVR}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              >
+                <Glasses className="h-3.5 w-3.5" />
+                Entrar en VR
+              </button>
+            )}
+
+            {xrSessionActive && (
+              <button
+                type="button"
+                onClick={onExitVR}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Salir de VR
+              </button>
+            )}
+          </div>
+
+          <MetricsPanel />
         </div>
       </header>
 

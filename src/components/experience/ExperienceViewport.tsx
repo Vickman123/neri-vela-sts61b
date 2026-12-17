@@ -4,7 +4,7 @@ import { useAppStore } from '@/app/store';
 import { SceneRoot } from '@/core/scene/SceneRoot';
 import { LoadingOverlay } from '@/components/loading/LoadingOverlay';
 import { HUD } from '@/components/interface/HUD';
-import { enterVRSession } from '@/xr/session/webxrSupport';
+import { enterVRSession, exitVRSession } from '@/xr/session/webxrSupport';
 
 export function ExperienceViewport() {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -29,7 +29,21 @@ export function ExperienceViewport() {
     }
   }, [setViewMode]);
 
+  const handleExitVR = useCallback(async () => {
+    setVrError(null);
+    if (!rendererRef.current) return;
+    try {
+      await exitVRSession(rendererRef.current);
+      setViewMode('desktop');
+    } catch (err) {
+      setVrError(err instanceof Error ? err.message : 'No se pudo finalizar la sesión WebXR.');
+    }
+  }, [setViewMode]);
+
   const handleExitToMenu = useCallback(() => {
+    if (rendererRef.current?.xr.isPresenting) {
+      void exitVRSession(rendererRef.current);
+    }
     setViewMode('landing');
   }, [setViewMode]);
 
@@ -37,7 +51,12 @@ export function ExperienceViewport() {
     <div className="relative h-full w-full bg-[#070b14]">
       <SceneRoot onRendererReady={handleRendererReady} />
       <LoadingOverlay />
-      <HUD onExitToMenu={handleExitToMenu} onEnterVR={handleEnterVR} vrError={vrError} />
+      <HUD
+        onExitToMenu={handleExitToMenu}
+        onEnterVR={handleEnterVR}
+        onExitVR={handleExitVR}
+        vrError={vrError}
+      />
     </div>
   );
 }

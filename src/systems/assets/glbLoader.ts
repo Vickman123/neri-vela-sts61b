@@ -127,10 +127,13 @@ function collectSceneMetrics(root: THREE.Object3D, loadTimeMs: number): SceneMet
   });
 
   return {
+    fps: 0,
+    frameTimeMs: 0,
     drawCalls: meshes,
     triangles: Math.round(triangles),
     meshes,
     textures: textureSet.size,
+    geometries: meshes,
     loadTimeMs,
   };
 }

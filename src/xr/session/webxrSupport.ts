@@ -37,16 +37,44 @@ export async function checkWebXRSupport(): Promise<WebXRSupportResult> {
   }
 }
 
-export async function enterVRSession(gl: THREE.WebGLRenderer): Promise<XRSession> {
+/**
+ * Solicita una sesión immersive-vr dentro del gesto de usuario.
+ */
+export async function requestVRSession(): Promise<XRSession> {
   if (!navigator.xr) {
     throw new Error('WebXR Device API no disponible.');
   }
 
-  const session = await navigator.xr.requestSession('immersive-vr', {
-    optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
+  return navigator.xr.requestSession('immersive-vr', {
+    requiredFeatures: ['local-floor'],
+    optionalFeatures: ['bounded-floor', 'hand-tracking'],
   });
+}
 
+/**
+ * Vincula la sesión WebXR al WebGLRenderer configurando local-floor y foveation (Quest 3S).
+ */
+export async function attachVRSessionToRenderer(
+  gl: THREE.WebGLRenderer,
+  session: XRSession
+): Promise<void> {
   gl.xr.enabled = true;
+  gl.xr.setReferenceSpaceType('local-floor');
+  if (typeof gl.xr.setFoveation === 'function') {
+    gl.xr.setFoveation(1);
+  }
   await gl.xr.setSession(session);
+}
+
+export async function enterVRSession(gl: THREE.WebGLRenderer): Promise<XRSession> {
+  const session = await requestVRSession();
+  await attachVRSessionToRenderer(gl, session);
   return session;
+}
+
+export async function exitVRSession(gl: THREE.WebGLRenderer): Promise<void> {
+  const session = gl.xr.getSession();
+  if (session) {
+    await session.end();
+  }
 }

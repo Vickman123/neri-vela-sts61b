@@ -21,5 +21,7 @@ export const CAMERA_CONFIG = {
   far: 2000,
   desktopInitialPosition: [-68, 44, 88] as [number, number, number],
   desktopInitialTarget: [0, 26, 2] as [number, number, number],
-  xrRigInitialPosition: [-45, 0, 55] as [number, number, number],
+  // Posición de pie sobre el apron de concreto (Y = 0.8 m) frente al Atlantis en escala real 1:1
+  xrRigInitialPosition: [-30, 0.8, 52] as [number, number, number],
+  xrRigInitialYawRad: -0.45,
 } as const;
