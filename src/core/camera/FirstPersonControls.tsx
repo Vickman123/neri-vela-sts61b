@@ -10,9 +10,11 @@ import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
 import {
   EXPLORATION_LIMITS,
+  V18_ELEVATOR,
   getContextualPrompt,
   getGroundHeightAt,
   isInElevatorCabin,
+  isNearElevatorDoor,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
 import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
@@ -91,14 +93,15 @@ export function FirstPersonControls() {
           break;
         case 'KeyE': {
           const st = useAppStore.getState();
-          if (st.stairPrompt === 'E · Interactuar con elevador' && !st.elevatorMoving) {
-            if (isInElevatorCabin(camera.position.x, camera.position.z)) {
-              const nextFloor =
-                st.elevatorFloor === 'A' ? 'B' : st.elevatorFloor === 'B' ? 'C' : 'B';
-              st.setElevatorState({ elevatorRiding: true });
-              st.callElevatorTo(nextFloor);
-            } else {
+          if (isNearElevatorDoor(camera.position.x, camera.position.z) && !st.elevatorMoving) {
+            if (st.elevatorFloor !== st.observationLevel && !isInElevatorCabin(camera.position.x, camera.position.z)) {
+              // Si la cabina está en otro nivel, llamarla suavemente al nivel actual
               st.callElevatorTo(st.observationLevel);
+            } else {
+              st.setElevatorState({
+                elevatorPanelOpen: !st.elevatorPanelOpen,
+                elevatorPhase: !st.elevatorPanelOpen ? 'INTERACTION' : 'APPROACH',
+              });
             }
           }
           break;
@@ -259,8 +262,29 @@ export function FirstPersonControls() {
 
     if (liveState.elevatorMoving && liveState.elevatorRiding) {
       camera.position.y = targetEyeY;
+    } else if (liveState.elevatorPhase === 'ENTERING') {
+      // Guía suave de entrada a la cabina antes de cerrar puertas
+      const cx = V18_ELEVATOR.cabin.centerX;
+      const cz = V18_ELEVATOR.cabin.centerZ;
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, cx, 6, dt);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, cz, 6, dt);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
+      if (Math.hypot(camera.position.x - cx, camera.position.z - cz) < 0.35) {
+        liveState.setElevatorState({ elevatorRiding: true });
+        liveState.callElevatorTo(liveState.elevatorTargetFloor);
+      }
     } else {
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
+    }
+
+    // Gestión de estados APPROACH / EXITING / IDLE fuera de movimiento
+    if (!liveState.elevatorMoving && liveState.elevatorPhase !== 'ENTERING') {
+      const near = isNearElevatorDoor(camera.position.x, camera.position.z);
+      if (near && (liveState.elevatorPhase === 'IDLE' || liveState.elevatorPhase === 'EXITING')) {
+        liveState.setElevatorPhase('APPROACH');
+      } else if (!near && liveState.elevatorPhase !== 'IDLE') {
+        liveState.setElevatorState({ elevatorPhase: 'IDLE', elevatorPanelOpen: false });
+      }
     }
 
     // Indicador contextual discreto

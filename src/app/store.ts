@@ -12,6 +12,16 @@ export type CoverSectionId = 'mission' | 'neri-vela' | 'atlantis' | 'lc39a' | 's
 export type CloudQuality = 'low' | 'medium' | 'high';
 export type GraphicsProfile = 'desktop' | 'quest3s';
 export type ObservationLevelId = 'A' | 'B' | 'C';
+export type ElevatorPhase =
+  | 'IDLE'
+  | 'APPROACH'
+  | 'INTERACTION'
+  | 'ENTERING'
+  | 'DOORS_CLOSING'
+  | 'MOVING'
+  | 'ARRIVING'
+  | 'DOORS_OPENING'
+  | 'EXITING';
 
 export interface SceneMetrics {
   fps: number;
@@ -59,8 +69,11 @@ interface AppState {
   elevatorFloor: ObservationLevelId;
   elevatorTargetFloor: ObservationLevelId;
   elevatorDoorsOpen: boolean;
+  elevatorDoorFactor: number;
   elevatorRiding: boolean;
   elevatorMoving: boolean;
+  elevatorPhase: ElevatorPhase;
+  elevatorPanelOpen: boolean;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -81,12 +94,18 @@ interface AppState {
   requestObservationLevel: (level: ObservationLevelId) => void;
   setStairPrompt: (prompt: string | null) => void;
   callElevatorTo: (floor: ObservationLevelId) => void;
+  setElevatorPhase: (phase: ElevatorPhase) => void;
+  setElevatorPanelOpen: (open: boolean) => void;
   setElevatorState: (patch: {
     elevatorY?: number;
     elevatorFloor?: ObservationLevelId;
+    elevatorTargetFloor?: ObservationLevelId;
     elevatorDoorsOpen?: boolean;
+    elevatorDoorFactor?: number;
     elevatorRiding?: boolean;
     elevatorMoving?: boolean;
+    elevatorPhase?: ElevatorPhase;
+    elevatorPanelOpen?: boolean;
   }) => void;
 }
 
@@ -117,8 +136,11 @@ export const useAppStore = create<AppState>((set) => ({
   elevatorFloor: 'B',
   elevatorTargetFloor: 'B',
   elevatorDoorsOpen: true,
+  elevatorDoorFactor: 1,
   elevatorRiding: false,
   elevatorMoving: false,
+  elevatorPhase: 'IDLE',
+  elevatorPanelOpen: false,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -150,10 +172,14 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   setStairPrompt: (stairPrompt) => set({ stairPrompt }),
   callElevatorTo: (floor) =>
-    set({
+    set((s) => ({
       elevatorTargetFloor: floor,
-      elevatorMoving: true,
+      elevatorPanelOpen: false,
+      elevatorPhase: s.elevatorDoorFactor > 0.05 ? 'DOORS_CLOSING' : 'MOVING',
       elevatorDoorsOpen: false,
-    }),
+      elevatorMoving: true,
+    })),
+  setElevatorPhase: (elevatorPhase) => set({ elevatorPhase }),
+  setElevatorPanelOpen: (elevatorPanelOpen) => set({ elevatorPanelOpen }),
   setElevatorState: (patch) => set(patch),
 }));

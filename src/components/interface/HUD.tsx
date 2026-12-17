@@ -33,7 +33,12 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const requestObservationLevel = useAppStore((s) => s.requestObservationLevel);
   const stairPrompt = useAppStore((s) => s.stairPrompt);
   const elevatorFloor = useAppStore((s) => s.elevatorFloor);
+  const elevatorTargetFloor = useAppStore((s) => s.elevatorTargetFloor);
   const elevatorMoving = useAppStore((s) => s.elevatorMoving);
+  const elevatorPhase = useAppStore((s) => s.elevatorPhase);
+  const elevatorPanelOpen = useAppStore((s) => s.elevatorPanelOpen);
+  const elevatorRiding = useAppStore((s) => s.elevatorRiding);
+  const setElevatorState = useAppStore((s) => s.setElevatorState);
   const callElevatorTo = useAppStore((s) => s.callElevatorTo);
 
   return (
@@ -118,31 +123,48 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
       </header>
 
       <footer className="flex flex-col items-start gap-2.5">
-        {(stairPrompt || elevatorMoving) && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
+        {(stairPrompt || elevatorMoving || elevatorPanelOpen) && (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
             <span>
               {elevatorMoving
-                ? `Elevador FSS en tránsito (${elevatorFloor})...`
-                : stairPrompt}
+                ? `Elevador FSS (${elevatorPhase}) · Piso ${elevatorFloor} → ${elevatorTargetFloor}`
+                : elevatorPanelOpen
+                  ? `Elevador FSS · Piso actual: ${elevatorFloor} — Selecciona destino:`
+                  : stairPrompt}
             </span>
-            {stairPrompt === 'E · Interactuar con elevador' && !elevatorMoving && (
-              <div className="ml-2 flex items-center gap-1 border-l border-slate-700 pl-2">
-                {(['A', 'B', 'C'] as ObservationLevelId[]).map((fl) => (
-                  <button
-                    key={fl}
-                    type="button"
-                    onClick={() => callElevatorTo(fl)}
-                    className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
-                      elevatorFloor === fl
-                        ? 'bg-amber-300 text-slate-950'
-                        : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-                    }`}
-                  >
-                    Piso {fl}
-                  </button>
-                ))}
-              </div>
-            )}
+            {(stairPrompt === 'E · Interactuar con elevador' || elevatorPanelOpen) &&
+              !elevatorMoving && (
+                <div className="ml-2 flex items-center gap-1 border-l border-slate-700 pl-2">
+                  {(['A', 'B', 'C'] as ObservationLevelId[]).map((fl) => (
+                    <button
+                      key={fl}
+                      type="button"
+                      onClick={() => {
+                        if (elevatorFloor !== observationLevel && !elevatorRiding) {
+                          callElevatorTo(observationLevel);
+                        } else if (fl !== elevatorFloor) {
+                          if (!elevatorRiding) {
+                            setElevatorState({
+                              elevatorTargetFloor: fl,
+                              elevatorPhase: 'ENTERING',
+                              elevatorPanelOpen: false,
+                            });
+                          } else {
+                            callElevatorTo(fl);
+                          }
+                        }
+                      }}
+                      className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+                        elevatorFloor === fl
+                          ? 'bg-amber-300 text-slate-950'
+                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      }`}
+                    >
+                      Piso {fl}
+                    </button>
+                  ))}
+                </div>
+              )}
           </div>
         )}
 

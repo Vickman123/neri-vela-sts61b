@@ -13,8 +13,7 @@ import { PadLighting } from '@/core/lighting/PadLighting';
 import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
 import { LaunchComplexModel } from '@/experience/launch-complex/LaunchComplexModel';
-import { MLPServiceStairTower } from '@/experience/launch-complex/MLPServiceStairTower';
-import { FSSIndustrialElevator } from '@/experience/launch-complex/FSSIndustrialElevator';
+import { V18ElevatorController } from '@/experience/launch-complex/V18ElevatorController';
 import { CharacterSlot } from '@/experience/characters/CharacterSlot';
 import { XRControllers } from '@/xr/controllers/XRControllers';
 import { attachVRSessionToRenderer } from '@/xr/session/webxrSupport';
@@ -157,12 +156,7 @@ export function SceneRoot({ onRendererReady }: SceneRootProps) {
       <PadLighting />
       <PadEnvironment />
       <LaunchComplexModel active={active} />
-      {active && (
-        <>
-          <MLPServiceStairTower />
-          <FSSIndustrialElevator />
-        </>
-      )}
+      {active && <V18ElevatorController />}
       <CharacterSlot />
       <CameraRig />
       <PostProcessingEffects />
