@@ -90,8 +90,58 @@
 
 @media (prefers-reduced-motion: reduce) {
   .crt-flicker,
+  .crt-interference,
+  .cover-stars-drift,
+  .cover-steam-plume,
+  .cover-patch-glow {
+    animation: none !important;
+  }
+  .crt-flicker,
   .crt-interference {
-    animation: none;
     opacity: 0;
+  }
+}
+
+.cover-stars-drift {
+  animation: cover-stars-anim 60s linear infinite;
+}
+
+.cover-steam-plume {
+  animation: cover-steam-anim 7s ease-in-out infinite;
+}
+
+.cover-patch-glow {
+  animation: cover-patch-glow-anim 5s ease-in-out infinite;
+}
+
+@keyframes cover-stars-anim {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 6px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cover-steam-anim {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 4px, 0) scale(0.96);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(-4px, -10px, 0) scale(1.06);
+  }
+}
+
+@keyframes cover-patch-glow-anim {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(244, 231, 200, 0.16));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(244, 231, 200, 0.34));
   }
 }
