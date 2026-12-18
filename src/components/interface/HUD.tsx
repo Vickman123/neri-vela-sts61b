@@ -38,6 +38,8 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const elevatorPhase = useAppStore((s) => s.elevatorPhase);
   const openElevatorDoors = useAppStore((s) => s.openElevatorDoors);
   const callElevatorTo = useAppStore((s) => s.callElevatorTo);
+  const boardingDoorOpen = useAppStore((s) => s.boardingDoorOpen);
+  const setBoardingDoorOpen = useAppStore((s) => s.setBoardingDoorOpen);
   const inAtlantisVestibule = useAppStore((s) => s.inAtlantisVestibule);
 
   return (
@@ -124,7 +126,7 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
       <footer className="flex flex-col items-start gap-2.5">
         {inAtlantisVestibule && (
           <div className="pointer-events-auto rounded-lg border border-emerald-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-emerald-300 shadow-lg backdrop-blur-md">
-            Acceso de abordaje del Atlantis (STS-61-B) — White Room
+            Interior del Transbordador Atlantis (STS-61-B) — White Room &amp; Mid-Deck
           </div>
         )}
 
@@ -143,6 +145,14 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
                   }
                 }}
                 className="cursor-pointer rounded bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-amber-200"
+              >
+                {stairPrompt} (Clic aquí)
+              </button>
+            ) : stairPrompt === '[E] ABRIR ESCOTILLA' || stairPrompt === '[E] CERRAR ESCOTILLA' ? (
+              <button
+                type="button"
+                onClick={() => setBoardingDoorOpen(!boardingDoorOpen)}
+                className="cursor-pointer rounded bg-emerald-400 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-emerald-300"
               >
                 {stairPrompt} (Clic aquí)
               </button>

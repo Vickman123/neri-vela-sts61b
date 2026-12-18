@@ -137,12 +137,25 @@ export function isNearElevatorDoor(x: number, z: number): boolean {
   return x >= v.minX && x <= v.maxX && z >= v.minZ && z <= v.maxZ;
 }
 
+function toWhiteRoomLocal(x: number, z: number): { lx: number; lt: number } {
+  const dx = x - -3.581;
+  const dz = z - 4.136;
+  return {
+    lx: dx * 0.915 + dz * 0.4032,
+    lt: dx * 0.4038 + dz * -0.9148,
+  };
+}
+
 export function isNearAtlantisBoardingDoor(x: number, z: number, level: ObservationLevelId): boolean {
-  return level === 'C' && x >= -6.4 && x <= -3.4 && z >= 2.8 && z <= 5.2;
+  if (level !== 'C') return false;
+  const { lx, lt } = toWhiteRoomLocal(x, z);
+  return lx >= -1.8 && lx <= 1.2 && Math.abs(lt) <= 1.05;
 }
 
 export function isInAtlantisVestibule(x: number, z: number, level: ObservationLevelId): boolean {
-  return level === 'C' && x >= -4.05 && x <= -1.35 && z >= 2.9 && z <= 5.2;
+  if (level !== 'C') return false;
+  const { lx, lt } = toWhiteRoomLocal(x, z);
+  return lx >= 0.15 && lx <= 3.65 && Math.abs(lt) <= 1.05;
 }
 
 export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
@@ -151,13 +164,16 @@ export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false
   // V20_Catwalk_Transition_Deck (Z_3js = -Y_bl): X [-20.00, -17.60], Z [-3.45, -1.45]
   if (x >= -19.95 && x <= -17.6 && z >= -3.35 && z <= -1.45) return true;
   // Brazo diagonal real FSS_Orbiter_Access_Arm: (-18.96, -1.66) -> (-3.04, +3.26)
-  if (x >= -18.96 && x <= -4.15) {
+  if (x >= -18.96 && x <= -3.5) {
     const t = (x + 18.96) / 15.92;
     const zCenter = -1.66 + t * 4.92;
     if (Math.abs(z - zCenter) <= 1.05) return true;
   }
-  // V19_Atlantis_Boarding_Vestibule (sólo accesible cuando V19_Atlantis_Boarding_Door está abierta)
-  if (boardingDoorOpen && x >= -4.2 && x <= -1.45 && z >= 2.9 && z <= 5.2) return true;
+  // Umbral frente a la escotilla del White Room
+  const { lx, lt } = toWhiteRoomLocal(x, z);
+  if (lx >= -1.2 && lx <= -0.05 && Math.abs(lt) <= 0.72) return true;
+  // White Room + Interior del Atlantis (sólo accesible cuando V21_Atlantis_Hatch_Door está abierta)
+  if (boardingDoorOpen && lx >= -0.15 && lx <= 3.55 && Math.abs(lt) <= 0.85) return true;
   return false;
 }
 
@@ -182,7 +198,7 @@ export function getContextualPrompt(
 ): string | null {
   if (elevatorMoving) return null;
   if (isNearAtlantisBoardingDoor(x, z, level)) {
-    return boardingDoorOpen ? 'E · Cerrar acceso al Atlantis' : 'E · Abrir acceso al Atlantis';
+    return boardingDoorOpen ? '[E] CERRAR ESCOTILLA' : '[E] ABRIR ESCOTILLA';
   }
   if (elevatorRiding || isInElevatorCabin(x, z)) {
     if (elevatorFloor === 'A') return 'Panel físico interior: Clic en ↑ SUBIR';

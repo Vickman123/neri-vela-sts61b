@@ -52,6 +52,7 @@ export function V18ElevatorController() {
   const doorNorthRef = useRef<THREE.Object3D | null>(null);
   const doorSouthRef = useRef<THREE.Object3D | null>(null);
   const boardingDoorRef = useRef<THREE.Object3D | null>(null);
+  const boardingDoorInitPosRef = useRef(new THREE.Vector3());
   const upBtnRef = useRef<THREE.Mesh | null>(null);
   const downBtnRef = useRef<THREE.Mesh | null>(null);
   const panelGroupRef = useRef<THREE.Group | null>(null);
@@ -87,7 +88,7 @@ export function V18ElevatorController() {
       } else if (obj.name === 'V18_Elev_Door_S') {
         dSouth = obj;
         parts.push(obj);
-      } else if (obj.name === 'V19_Atlantis_Boarding_Door') {
+      } else if (obj.name === 'V21_Atlantis_Hatch_Door') {
         bDoor = obj;
       }
     });
@@ -96,6 +97,9 @@ export function V18ElevatorController() {
     doorNorthRef.current = dNorth;
     doorSouthRef.current = dSouth;
     boardingDoorRef.current = bDoor;
+    if (bDoor) {
+      boardingDoorInitPosRef.current.copy((bDoor as THREE.Object3D).position);
+    }
 
     // Sincronizar posición inicial de cabina y puertas con el store
     const st = useAppStore.getState();
@@ -161,14 +165,16 @@ export function V18ElevatorController() {
       doorSouthRef.current.position.z = slide;
     }
 
-    // Animación de puerta corrediza de acceso al Atlantis (0 = cerrada, 1 = abierta)
+    // Animación de escotilla del Atlantis (desliza 1.48 m a lo largo de T_vec del White Room)
     const targetBoarding = state.boardingDoorOpen ? 1 : 0;
     let boardingFactor = THREE.MathUtils.damp(state.boardingDoorFactor, targetBoarding, 6, dt);
     if (Math.abs(boardingFactor - targetBoarding) < 0.01) {
       boardingFactor = targetBoarding;
     }
     if (boardingDoorRef.current) {
-      boardingDoorRef.current.position.z = boardingFactor * 1.65;
+      const slideDist = boardingFactor * 1.48;
+      boardingDoorRef.current.position.x = boardingDoorInitPosRef.current.x + slideDist * 0.4038;
+      boardingDoorRef.current.position.z = boardingDoorInitPosRef.current.z + slideDist * -0.9148;
     }
     if (boardingFactor !== state.boardingDoorFactor) {
       state.setBoardingState({ boardingDoorFactor: boardingFactor });
