@@ -13,9 +13,9 @@ const ELEVATOR_BASE_Y = 11.6;
 const ELEVATOR_MAX_SPEED = 4.5;
 
 /**
- * Controla directamente las mallas reales V18_Elev_Cabin_* y V18_Elev_Door_*
- * dentro del GLB v18 ejecutando la máquina de estados de 9 etapas:
- * IDLE -> APPROACH -> INTERACTION -> ENTERING -> DOORS_CLOSING -> MOVING -> ARRIVING -> DOORS_OPENING -> EXITING.
+ * Controla directamente las mallas reales V18_Elev_Cabin_*, V18_Elev_Door_*
+ * y V19_Atlantis_Boarding_Door dentro del GLB v19 ejecutando la máquina de estados
+ * de 9 etapas del elevador y la compuerta animada del White Room.
  */
 export function V18ElevatorController() {
   const { scene } = useThree();
@@ -23,6 +23,7 @@ export function V18ElevatorController() {
   const cabinPartsRef = useRef<THREE.Object3D[]>([]);
   const doorNorthRef = useRef<THREE.Object3D | null>(null);
   const doorSouthRef = useRef<THREE.Object3D | null>(null);
+  const boardingDoorRef = useRef<THREE.Object3D | null>(null);
 
   useEffect(() => {
     if (assetStatus !== 'loaded') return;
@@ -30,6 +31,7 @@ export function V18ElevatorController() {
     const parts: THREE.Object3D[] = [];
     let dNorth: THREE.Object3D | null = null;
     let dSouth: THREE.Object3D | null = null;
+    let bDoor: THREE.Object3D | null = null;
 
     scene.traverse((obj) => {
       if (obj.name.startsWith('V18_Elev_Cabin_')) {
@@ -40,12 +42,15 @@ export function V18ElevatorController() {
       } else if (obj.name === 'V18_Elev_Door_S') {
         dSouth = obj;
         parts.push(obj);
+      } else if (obj.name === 'V19_Atlantis_Boarding_Door') {
+        bDoor = obj;
       }
     });
 
     cabinPartsRef.current = parts;
     doorNorthRef.current = dNorth;
     doorSouthRef.current = dSouth;
+    boardingDoorRef.current = bDoor;
   }, [assetStatus, scene]);
 
   useFrame((_, rawDelta) => {
@@ -66,13 +71,30 @@ export function V18ElevatorController() {
       doorSouthRef.current.position.z = -slide;
     }
 
+    // Animación de puerta corrediza de acceso al Atlantis (0 = cerrada, 1 = abierta)
+    const targetBoarding = state.boardingDoorOpen ? 1 : 0;
+    let boardingFactor = THREE.MathUtils.damp(state.boardingDoorFactor, targetBoarding, 6, dt);
+    if (Math.abs(boardingFactor - targetBoarding) < 0.01) {
+      boardingFactor = targetBoarding;
+    }
+    if (boardingDoorRef.current) {
+      boardingDoorRef.current.position.z = boardingFactor * 1.65;
+    }
+    if (boardingFactor !== state.boardingDoorFactor) {
+      state.setBoardingState({ boardingDoorFactor: boardingFactor });
+    }
+
     let nextY = state.elevatorY;
     let nextFloor = state.elevatorFloor;
     let nextMoving = state.elevatorMoving;
     let nextDoorsOpen = state.elevatorDoorsOpen;
     let nextPhase = state.elevatorPhase;
 
-    if (state.elevatorPhase === 'DOORS_CLOSING' && doorFactor <= 0.02) {
+    if (state.elevatorPhase === 'DESTINATION_SELECTED') {
+      nextDoorsOpen = false;
+      nextMoving = true;
+      nextPhase = doorFactor > 0.02 ? 'DOORS_CLOSING' : 'MOVING';
+    } else if (state.elevatorPhase === 'DOORS_CLOSING' && doorFactor <= 0.02) {
       nextPhase = 'MOVING';
     } else if (state.elevatorPhase === 'MOVING') {
       const targetY = OBSERVATION_LEVELS[state.elevatorTargetFloor].floorY;
@@ -97,7 +119,7 @@ export function V18ElevatorController() {
         useAppStore.setState({ observationLevel: nextFloor });
       }
     } else if (state.elevatorPhase === 'DOORS_OPENING' && doorFactor >= 0.98) {
-      nextPhase = 'EXITING';
+      nextPhase = 'READY_TO_EXIT';
     }
 
     if (

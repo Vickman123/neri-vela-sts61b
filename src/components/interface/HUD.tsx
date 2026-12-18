@@ -35,9 +35,11 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const elevatorFloor = useAppStore((s) => s.elevatorFloor);
   const elevatorTargetFloor = useAppStore((s) => s.elevatorTargetFloor);
   const elevatorMoving = useAppStore((s) => s.elevatorMoving);
+  const elevatorDoorsOpen = useAppStore((s) => s.elevatorDoorsOpen);
   const elevatorPhase = useAppStore((s) => s.elevatorPhase);
   const elevatorPanelOpen = useAppStore((s) => s.elevatorPanelOpen);
   const elevatorRiding = useAppStore((s) => s.elevatorRiding);
+  const inAtlantisVestibule = useAppStore((s) => s.inAtlantisVestibule);
   const setElevatorState = useAppStore((s) => s.setElevatorState);
   const callElevatorTo = useAppStore((s) => s.callElevatorTo);
 
@@ -123,48 +125,98 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
       </header>
 
       <footer className="flex flex-col items-start gap-2.5">
-        {(stairPrompt || elevatorMoving || elevatorPanelOpen) && (
+        {inAtlantisVestibule && (
+          <div className="pointer-events-auto rounded-lg border border-emerald-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-emerald-300 shadow-lg backdrop-blur-md">
+            Acceso de abordaje del Atlantis (STS-61-B) — White Room
+          </div>
+        )}
+
+        {elevatorPanelOpen && !elevatorMoving && (
+          <div
+            data-testid="elevator-control-panel"
+            className="pointer-events-auto w-72 rounded-xl border border-amber-300/50 bg-slate-950/95 p-3.5 text-xs text-slate-200 shadow-2xl backdrop-blur-md"
+          >
+            <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-2">
+              <span className="font-semibold tracking-wider text-amber-300 uppercase">
+                Elevador Industrial FSS
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setElevatorState({ elevatorPanelOpen: false, elevatorPhase: 'PLAYER_DETECTED' })
+                }
+                className="cursor-pointer rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700"
+              >
+                Cerrar
+              </button>
+            </div>
+            <div className="mb-2.5 grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+              <div>
+                Piso actual: <span className="font-bold text-white">{elevatorFloor}</span>
+              </div>
+              <div>
+                Puertas:{' '}
+                <span className={elevatorDoorsOpen ? 'text-emerald-400' : 'text-amber-300'}>
+                  {elevatorDoorsOpen ? 'Abiertas' : 'Cerradas'}
+                </span>
+              </div>
+              <div className="col-span-2 text-slate-400">
+                Estado: <span className="font-mono text-slate-200">{elevatorPhase}</span>
+              </div>
+            </div>
+            <div className="mb-2 flex gap-1.5">
+              {(['A', 'B', 'C'] as ObservationLevelId[]).map((fl) => {
+                const isCurrent = elevatorFloor === fl;
+                return (
+                  <button
+                    key={fl}
+                    type="button"
+                    disabled={isCurrent}
+                    onClick={() => callElevatorTo(fl)}
+                    className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
+                      isCurrent
+                        ? 'cursor-not-allowed bg-amber-300/20 text-amber-300 ring-1 ring-amber-300/50'
+                        : 'cursor-pointer bg-slate-800 text-white hover:bg-sky-500 hover:text-slate-950'
+                    }`}
+                  >
+                    Piso {fl}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                disabled={elevatorFloor === 'C'}
+                onClick={() => callElevatorTo(elevatorFloor === 'A' ? 'B' : 'C')}
+                className="flex-1 cursor-pointer rounded bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ▲ Subir
+              </button>
+              <button
+                type="button"
+                disabled={elevatorFloor === 'A'}
+                onClick={() => callElevatorTo(elevatorFloor === 'C' ? 'B' : 'A')}
+                className="flex-1 cursor-pointer rounded bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ▼ Bajar
+              </button>
+            </div>
+            {!elevatorRiding && (
+              <p className="mt-2 text-[10px] text-slate-400">
+                Entra a la cabina y selecciona un piso para viajar.
+              </p>
+            )}
+          </div>
+        )}
+
+        {(stairPrompt || elevatorMoving) && (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
             <span>
               {elevatorMoving
                 ? `Elevador FSS (${elevatorPhase}) · Piso ${elevatorFloor} → ${elevatorTargetFloor}`
-                : elevatorPanelOpen
-                  ? `Elevador FSS · Piso actual: ${elevatorFloor} — Selecciona destino:`
-                  : stairPrompt}
+                : stairPrompt}
             </span>
-            {(stairPrompt === 'E · Interactuar con elevador' || elevatorPanelOpen) &&
-              !elevatorMoving && (
-                <div className="ml-2 flex items-center gap-1 border-l border-slate-700 pl-2">
-                  {(['A', 'B', 'C'] as ObservationLevelId[]).map((fl) => (
-                    <button
-                      key={fl}
-                      type="button"
-                      onClick={() => {
-                        if (elevatorFloor !== observationLevel && !elevatorRiding) {
-                          callElevatorTo(observationLevel);
-                        } else if (fl !== elevatorFloor) {
-                          if (!elevatorRiding) {
-                            setElevatorState({
-                              elevatorTargetFloor: fl,
-                              elevatorPhase: 'ENTERING',
-                              elevatorPanelOpen: false,
-                            });
-                          } else {
-                            callElevatorTo(fl);
-                          }
-                        }
-                      }}
-                      className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
-                        elevatorFloor === fl
-                          ? 'bg-amber-300 text-slate-950'
-                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-                      }`}
-                    >
-                      Piso {fl}
-                    </button>
-                  ))}
-                </div>
-              )}
           </div>
         )}
 

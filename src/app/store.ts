@@ -14,14 +14,14 @@ export type GraphicsProfile = 'desktop' | 'quest3s';
 export type ObservationLevelId = 'A' | 'B' | 'C';
 export type ElevatorPhase =
   | 'IDLE'
-  | 'APPROACH'
-  | 'INTERACTION'
-  | 'ENTERING'
+  | 'PLAYER_DETECTED'
+  | 'PANEL_OPEN'
+  | 'DESTINATION_SELECTED'
   | 'DOORS_CLOSING'
   | 'MOVING'
   | 'ARRIVING'
   | 'DOORS_OPENING'
-  | 'EXITING';
+  | 'READY_TO_EXIT';
 
 export interface SceneMetrics {
   fps: number;
@@ -74,6 +74,10 @@ interface AppState {
   elevatorMoving: boolean;
   elevatorPhase: ElevatorPhase;
   elevatorPanelOpen: boolean;
+  boardingDoorOpen: boolean;
+  boardingDoorFactor: number;
+  boardingPrompt: string | null;
+  inAtlantisVestibule: boolean;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -96,6 +100,13 @@ interface AppState {
   callElevatorTo: (floor: ObservationLevelId) => void;
   setElevatorPhase: (phase: ElevatorPhase) => void;
   setElevatorPanelOpen: (open: boolean) => void;
+  setBoardingDoorOpen: (open: boolean) => void;
+  setBoardingState: (patch: {
+    boardingDoorOpen?: boolean;
+    boardingDoorFactor?: number;
+    boardingPrompt?: string | null;
+    inAtlantisVestibule?: boolean;
+  }) => void;
   setElevatorState: (patch: {
     elevatorY?: number;
     elevatorFloor?: ObservationLevelId;
@@ -141,6 +152,10 @@ export const useAppStore = create<AppState>((set) => ({
   elevatorMoving: false,
   elevatorPhase: 'IDLE',
   elevatorPanelOpen: false,
+  boardingDoorOpen: false,
+  boardingDoorFactor: 0,
+  boardingPrompt: null,
+  inAtlantisVestibule: false,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -172,14 +187,21 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   setStairPrompt: (stairPrompt) => set({ stairPrompt }),
   callElevatorTo: (floor) =>
-    set((s) => ({
-      elevatorTargetFloor: floor,
-      elevatorPanelOpen: false,
-      elevatorPhase: s.elevatorDoorFactor > 0.05 ? 'DOORS_CLOSING' : 'MOVING',
-      elevatorDoorsOpen: false,
-      elevatorMoving: true,
-    })),
+    set((s) => {
+      if (s.elevatorFloor === floor && !s.elevatorMoving) {
+        return s;
+      }
+      return {
+        elevatorTargetFloor: floor,
+        elevatorPanelOpen: false,
+        elevatorPhase: 'DESTINATION_SELECTED',
+        elevatorDoorsOpen: false,
+        elevatorMoving: true,
+      };
+    }),
   setElevatorPhase: (elevatorPhase) => set({ elevatorPhase }),
   setElevatorPanelOpen: (elevatorPanelOpen) => set({ elevatorPanelOpen }),
+  setBoardingDoorOpen: (boardingDoorOpen) => set({ boardingDoorOpen }),
+  setBoardingState: (patch) => set(patch),
   setElevatorState: (patch) => set(patch),
 }));

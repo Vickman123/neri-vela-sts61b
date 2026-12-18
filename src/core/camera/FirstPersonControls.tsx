@@ -10,10 +10,11 @@ import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
 import {
   EXPLORATION_LIMITS,
-  V18_ELEVATOR,
   getContextualPrompt,
   getGroundHeightAt,
+  isInAtlantisVestibule,
   isInElevatorCabin,
+  isNearAtlantisBoardingDoor,
   isNearElevatorDoor,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
@@ -93,14 +94,25 @@ export function FirstPersonControls() {
           break;
         case 'KeyE': {
           const st = useAppStore.getState();
+          if (isNearAtlantisBoardingDoor(camera.position.x, camera.position.z, st.observationLevel)) {
+            st.setBoardingDoorOpen(!st.boardingDoorOpen);
+            break;
+          }
           if (isNearElevatorDoor(camera.position.x, camera.position.z) && !st.elevatorMoving) {
             if (st.elevatorFloor !== st.observationLevel && !isInElevatorCabin(camera.position.x, camera.position.z)) {
               // Si la cabina está en otro nivel, llamarla suavemente al nivel actual
               st.callElevatorTo(st.observationLevel);
             } else {
+              const nextOpen = !st.elevatorPanelOpen;
+              if (nextOpen) {
+                isDraggingRef.current = false;
+                if (document.pointerLockElement === dom) {
+                  document.exitPointerLock?.();
+                }
+              }
               st.setElevatorState({
-                elevatorPanelOpen: !st.elevatorPanelOpen,
-                elevatorPhase: !st.elevatorPanelOpen ? 'INTERACTION' : 'APPROACH',
+                elevatorPanelOpen: nextOpen,
+                elevatorPhase: nextOpen ? 'PANEL_OPEN' : 'PLAYER_DETECTED',
               });
             }
           }
@@ -135,6 +147,7 @@ export function FirstPersonControls() {
     };
 
     const onMouseMove = (e: MouseEvent) => {
+      if (useAppStore.getState().elevatorPanelOpen) return;
       const isLocked = document.pointerLockElement === dom;
       if (!isLocked && !isDraggingRef.current) return;
 
@@ -147,7 +160,7 @@ export function FirstPersonControls() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || useAppStore.getState().elevatorPanelOpen) return;
       isDraggingRef.current = true;
       if (document.pointerLockElement !== dom && typeof dom.requestPointerLock === 'function') {
         try {
@@ -237,7 +250,8 @@ export function FirstPersonControls() {
         state.observationLevel,
         state.elevatorFloor,
         state.elevatorDoorsOpen,
-        state.elevatorMoving
+        state.elevatorMoving,
+        state.boardingDoorOpen
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
@@ -262,29 +276,28 @@ export function FirstPersonControls() {
 
     if (liveState.elevatorMoving && liveState.elevatorRiding) {
       camera.position.y = targetEyeY;
-    } else if (liveState.elevatorPhase === 'ENTERING') {
-      // Guía suave de entrada a la cabina antes de cerrar puertas
-      const cx = V18_ELEVATOR.cabin.centerX;
-      const cz = V18_ELEVATOR.cabin.centerZ;
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, cx, 6, dt);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, cz, 6, dt);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
-      if (Math.hypot(camera.position.x - cx, camera.position.z - cz) < 0.35) {
-        liveState.setElevatorState({ elevatorRiding: true });
-        liveState.callElevatorTo(liveState.elevatorTargetFloor);
-      }
     } else {
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
     }
 
-    // Gestión de estados APPROACH / EXITING / IDLE fuera de movimiento
-    if (!liveState.elevatorMoving && liveState.elevatorPhase !== 'ENTERING') {
+    // Gestión de estados PLAYER_DETECTED / READY_TO_EXIT / IDLE fuera de movimiento
+    if (!liveState.elevatorMoving) {
       const near = isNearElevatorDoor(camera.position.x, camera.position.z);
-      if (near && (liveState.elevatorPhase === 'IDLE' || liveState.elevatorPhase === 'EXITING')) {
-        liveState.setElevatorPhase('APPROACH');
+      if (near && liveState.elevatorPhase === 'IDLE') {
+        liveState.setElevatorPhase('PLAYER_DETECTED');
       } else if (!near && liveState.elevatorPhase !== 'IDLE') {
         liveState.setElevatorState({ elevatorPhase: 'IDLE', elevatorPanelOpen: false });
       }
+    }
+
+    // Detección de llegada al vestíbulo de abordaje del Atlantis (White Room)
+    const inVestibule = isInAtlantisVestibule(
+      camera.position.x,
+      camera.position.z,
+      liveState.observationLevel
+    );
+    if (inVestibule !== liveState.inAtlantisVestibule) {
+      liveState.setBoardingState({ inAtlantisVestibule: inVestibule });
     }
 
     // Indicador contextual discreto
@@ -292,7 +305,8 @@ export function FirstPersonControls() {
       camera.position.x,
       camera.position.z,
       liveState.observationLevel,
-      liveState.elevatorMoving
+      liveState.elevatorMoving,
+      liveState.boardingDoorOpen
     );
     if (prompt !== liveState.stairPrompt) {
       liveState.setStairPrompt(prompt);

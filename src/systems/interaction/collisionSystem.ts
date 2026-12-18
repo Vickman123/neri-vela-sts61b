@@ -36,9 +36,9 @@ export const EXPLORATION_LIMITS = {
  * - Plataforma superior: X [20.0, 23.0], Z [+4.5, +6.8], Y: 11.60 m
  */
 export const V18_EAST_STAIRS = {
-  flight1: { minX: 23.1, maxX: 25.3, zStart: 4.5, zEnd: -4.5, yStart: 0.8, yEnd: 6.2 },
+  flight1: { minX: 23.0, maxX: 25.3, zStart: 4.5, zEnd: -4.5, yStart: 0.8, yEnd: 6.2 },
   landing: { minX: 20.8, maxX: 25.4, minZ: -7.0, maxZ: -4.5, y: 6.2 },
-  flight2: { minX: 20.8, maxX: 22.9, zStart: -4.5, zEnd: 4.5, yStart: 6.2, yEnd: 11.6 },
+  flight2: { minX: 20.8, maxX: 23.0, zStart: -4.5, zEnd: 4.5, yStart: 6.2, yEnd: 11.6 },
   topLanding: { minX: 20.0, maxX: 23.0, minZ: 4.5, maxZ: 6.8, y: 11.6 },
 } as const;
 
@@ -133,13 +133,21 @@ export function isNearElevatorDoor(x: number, z: number): boolean {
   return x >= v.minX && x <= v.maxX && z >= v.minZ && z <= v.maxZ;
 }
 
-export function isInLevelCWalkway(x: number, z: number): boolean {
+export function isNearAtlantisBoardingDoor(x: number, z: number, level: ObservationLevelId): boolean {
+  return level === 'C' && x >= -6.4 && x <= -3.4 && z >= 2.8 && z <= 5.2;
+}
+
+export function isInAtlantisVestibule(x: number, z: number, level: ObservationLevelId): boolean {
+  return level === 'C' && x >= -4.05 && x <= -1.35 && z >= 2.9 && z <= 5.2;
+}
+
+export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
   // V18_Elev_Lobby_C: X [-21.4, -17.6], Z [-1.6, 5.2]
   if (x >= -21.4 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
-  // FSS_Orbiter_Access_Arm: X [-18.96, -3.04], Z [-3.2, 4.9]
-  if (x >= -18.96 && x <= -3.0 && z >= -3.2 && z <= 4.9) return true;
-  // FSS_White_Room: X [-4.11, -0.6], Z [2.95, 6.3]
-  if (x >= -4.2 && x <= -0.6 && z >= 2.8 && z <= 6.3) return true;
+  // FSS_Orbiter_Access_Arm / V19_OAA_Walkway_Floor: X [-18.96, -4.18], Z [-3.2, 4.9]
+  if (x >= -18.96 && x <= -4.18 && z >= -3.2 && z <= 4.9) return true;
+  // V19_Atlantis_Boarding_Vestibule (sólo accesible cuando V19_Atlantis_Boarding_Door está abierta)
+  if (boardingDoorOpen && x >= -4.2 && x <= -1.45 && z >= 2.9 && z <= 5.2) return true;
   return false;
 }
 
@@ -147,9 +155,13 @@ export function getContextualPrompt(
   x: number,
   z: number,
   level: ObservationLevelId,
-  elevatorMoving: boolean
+  elevatorMoving: boolean,
+  boardingDoorOpen = false
 ): string | null {
   if (elevatorMoving) return null;
+  if (isNearAtlantisBoardingDoor(x, z, level)) {
+    return boardingDoorOpen ? 'E · Cerrar acceso al Atlantis' : 'E · Abrir acceso al Atlantis';
+  }
   if (isNearElevatorDoor(x, z)) {
     return 'E · Interactuar con elevador';
   }
@@ -212,7 +224,8 @@ export function resolvePlayerMovement(
   level: ObservationLevelId,
   elevatorFloor: ObservationLevelId,
   elevatorDoorsOpen: boolean,
-  elevatorMoving: boolean
+  elevatorMoving: boolean,
+  boardingDoorOpen = false
 ): MovementResult {
   if (elevatorMoving) {
     return { x: currentX, z: currentZ, collided: false, ridingElevator: true };
@@ -298,14 +311,14 @@ export function resolvePlayerMovement(
     if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
       return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
     }
-    if (isInLevelCWalkway(nextX, nextZ)) {
+    if (isInLevelCWalkway(nextX, nextZ, boardingDoorOpen)) {
       return { x: nextX, z: nextZ, collided: false };
     }
     // Deslizamiento por eje en Nivel C
-    if (isInLevelCWalkway(nextX, currentZ)) {
+    if (isInLevelCWalkway(nextX, currentZ, boardingDoorOpen)) {
       return { x: nextX, z: currentZ, collided: true };
     }
-    if (isInLevelCWalkway(currentX, nextZ)) {
+    if (isInLevelCWalkway(currentX, nextZ, boardingDoorOpen)) {
       return { x: currentX, z: nextZ, collided: true };
     }
     return { x: currentX, z: currentZ, collided: true };
