@@ -53,6 +53,8 @@ export function V18ElevatorController() {
   const doorSouthRef = useRef<THREE.Object3D | null>(null);
   const boardingDoorRef = useRef<THREE.Object3D | null>(null);
   const boardingDoorInitPosRef = useRef(new THREE.Vector3());
+  const oaaPivotRef = useRef<THREE.Object3D | null>(null);
+  const oaaInitRotYRef = useRef(0);
   const upBtnRef = useRef<THREE.Mesh | null>(null);
   const downBtnRef = useRef<THREE.Mesh | null>(null);
   const panelGroupRef = useRef<THREE.Group | null>(null);
@@ -90,6 +92,9 @@ export function V18ElevatorController() {
         parts.push(obj);
       } else if (obj.name === 'V21_Atlantis_Hatch_Door') {
         bDoor = obj;
+      } else if (obj.name === 'STS61B_Access_Pivot') {
+        oaaPivotRef.current = obj;
+        oaaInitRotYRef.current = obj.rotation.y;
       }
     });
 
@@ -178,6 +183,19 @@ export function V18ElevatorController() {
     }
     if (boardingFactor !== state.boardingDoorFactor) {
       state.setBoardingState({ boardingDoorFactor: boardingFactor });
+    }
+
+    // Sistema retráctil del OAA + White Room (ESTADO 1 RECOGIDO: -68° / ESTADO 2 DESPLEGADO: 0°)
+    const targetOaa = state.oaaDeployed ? 1 : 0;
+    let oaaFactor = THREE.MathUtils.damp(state.oaaDeployFactor, targetOaa, 3.2, dt);
+    if (Math.abs(oaaFactor - targetOaa) < 0.005) {
+      oaaFactor = targetOaa;
+    }
+    if (oaaPivotRef.current) {
+      oaaPivotRef.current.rotation.y = oaaInitRotYRef.current + (1 - oaaFactor) * -1.18;
+    }
+    if (oaaFactor !== state.oaaDeployFactor) {
+      state.setOaaDeployFactor(oaaFactor);
     }
 
     let nextY = state.elevatorY;

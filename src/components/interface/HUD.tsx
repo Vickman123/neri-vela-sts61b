@@ -40,6 +40,8 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const callElevatorTo = useAppStore((s) => s.callElevatorTo);
   const boardingDoorOpen = useAppStore((s) => s.boardingDoorOpen);
   const setBoardingDoorOpen = useAppStore((s) => s.setBoardingDoorOpen);
+  const oaaDeployed = useAppStore((s) => s.oaaDeployed);
+  const setOaaDeployed = useAppStore((s) => s.setOaaDeployed);
   const inAtlantisVestibule = useAppStore((s) => s.inAtlantisVestibule);
 
   return (
@@ -172,6 +174,21 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
 
           <div className="h-3.5 w-px bg-slate-800" />
 
+          <button
+            type="button"
+            onClick={() => setOaaDeployed(!oaaDeployed)}
+            className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+              oaaDeployed
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'
+                : 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40 hover:bg-amber-500/30'
+            }`}
+            title="Alternar estado retráctil del Brazo de Acceso OAA (Tecla R)"
+          >
+            [R] OAA: {oaaDeployed ? 'Desplegado' : 'Recogido'}
+          </button>
+
+          <div className="h-3.5 w-px bg-slate-800" />
+
           <div className="flex items-center gap-1">
             <span className="text-[11px] text-slate-400">Nivel:</span>
             {(['A', 'B', 'C'] as ObservationLevelId[]).map((lvl) => (
@@ -190,6 +207,21 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
               </button>
             ))}
           </div>
+
+          <div className="h-3.5 w-px bg-slate-800" />
+
+          <button
+            type="button"
+            onClick={() => setOaaDeployed(!oaaDeployed)}
+            className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+              oaaDeployed
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'
+                : 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40 hover:bg-amber-500/30'
+            }`}
+            title="Alternar estado retráctil del Brazo de Acceso OAA (Tecla R)"
+          >
+            [R] OAA: {oaaDeployed ? 'Desplegado' : 'Recogido'}
+          </button>
 
           <div className="h-3.5 w-px bg-slate-800" />
 

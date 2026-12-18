@@ -77,6 +77,8 @@ interface AppState {
   boardingDoorFactor: number;
   boardingPrompt: string | null;
   inAtlantisVestibule: boolean;
+  oaaDeployed: boolean;
+  oaaDeployFactor: number;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -102,6 +104,8 @@ interface AppState {
   setElevatorPhase: (phase: ElevatorPhase) => void;
   setElevatorPanelOpen: (open: boolean) => void;
   setBoardingDoorOpen: (open: boolean) => void;
+  setOaaDeployed: (deployed: boolean) => void;
+  setOaaDeployFactor: (factor: number) => void;
   setBoardingState: (patch: {
     boardingDoorOpen?: boolean;
     boardingDoorFactor?: number;
@@ -157,6 +161,8 @@ export const useAppStore = create<AppState>((set) => ({
   boardingDoorFactor: 0,
   boardingPrompt: null,
   inAtlantisVestibule: false,
+  oaaDeployed: true,
+  oaaDeployFactor: 1,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -237,6 +243,12 @@ export const useAppStore = create<AppState>((set) => ({
   setElevatorPhase: (elevatorPhase) => set({ elevatorPhase }),
   setElevatorPanelOpen: (elevatorPanelOpen) => set({ elevatorPanelOpen }),
   setBoardingDoorOpen: (boardingDoorOpen) => set({ boardingDoorOpen }),
+  setOaaDeployed: (oaaDeployed) =>
+    set((s) => ({
+      oaaDeployed,
+      boardingDoorOpen: oaaDeployed ? s.boardingDoorOpen : false,
+    })),
+  setOaaDeployFactor: (oaaDeployFactor) => set({ oaaDeployFactor }),
   setBoardingState: (patch) => set(patch),
   setElevatorState: (patch) => set(patch),
 }));

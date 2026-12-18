@@ -158,11 +158,18 @@ export function isInAtlantisVestibule(x: number, z: number, level: ObservationLe
   return lx >= 0.15 && lx <= 3.65 && Math.abs(lt) <= 1.05;
 }
 
-export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
+export function isInLevelCWalkway(
+  x: number,
+  z: number,
+  boardingDoorOpen = false,
+  oaaDeployFactor = 1
+): boolean {
   // V18_Elev_Lobby_C: X [-21.35, -17.5], Z [-1.6, 5.2]
   if (x >= -21.35 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
-  // V23_Bridge_Deck (Z_3js = -Y_bl): X [-17.62, -14.40], Z [-0.70, 2.00]
+  // STS61B_Access_Bypass_Deck (Z_3js = -Y_bl): X [-17.62, -14.40], Z [-0.70, 2.00]
   if (x >= -17.62 && x <= -14.4 && z >= -0.7 && z <= 2.0) return true;
+  // Sólo permitir cruzar el brazo OAA y entrar al White Room si está completamente DESPLEGADO
+  if (oaaDeployFactor < 0.96) return false;
   // Brazo diagonal real FSS_Orbiter_Access_Arm: (-18.96, -1.66) -> (-3.04, +3.26)
   if (x >= -18.96 && x <= -3.5) {
     const t = (x + 18.96) / 15.92;
@@ -279,7 +286,8 @@ export function resolvePlayerMovement(
   elevatorDoorsOpen: boolean,
   elevatorMoving: boolean,
   boardingDoorOpen = false,
-  elevatorDoorFactor = 1
+  elevatorDoorFactor = 1,
+  oaaDeployFactor = 1
 ): MovementResult {
   const canPassDoor =
     !elevatorMoving &&
@@ -362,14 +370,14 @@ export function resolvePlayerMovement(
     if (canPassDoor && isInElevatorCabin(nextX, nextZ) && isInElevatorDoorway(nextZ)) {
       return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
     }
-    if (isInLevelCWalkway(nextX, nextZ, boardingDoorOpen)) {
+    if (isInLevelCWalkway(nextX, nextZ, boardingDoorOpen, oaaDeployFactor)) {
       return { x: nextX, z: nextZ, collided: false };
     }
     // Deslizamiento por eje en Nivel C
-    if (isInLevelCWalkway(nextX, currentZ, boardingDoorOpen)) {
+    if (isInLevelCWalkway(nextX, currentZ, boardingDoorOpen, oaaDeployFactor)) {
       return { x: nextX, z: currentZ, collided: true };
     }
-    if (isInLevelCWalkway(currentX, nextZ, boardingDoorOpen)) {
+    if (isInLevelCWalkway(currentX, nextZ, boardingDoorOpen, oaaDeployFactor)) {
       return { x: currentX, z: nextZ, collided: true };
     }
     return { x: currentX, z: currentZ, collided: true };

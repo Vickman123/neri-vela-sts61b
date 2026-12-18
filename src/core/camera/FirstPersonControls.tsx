@@ -94,7 +94,7 @@ export function FirstPersonControls() {
           break;
         case 'KeyE': {
           const st = useAppStore.getState();
-          if (isNearAtlantisBoardingDoor(camera.position.x, camera.position.z, st.observationLevel)) {
+          if (st.oaaDeployFactor >= 0.96 && isNearAtlantisBoardingDoor(camera.position.x, camera.position.z, st.observationLevel)) {
             st.setBoardingDoorOpen(!st.boardingDoorOpen);
             break;
           }
@@ -106,6 +106,13 @@ export function FirstPersonControls() {
                 st.openElevatorDoors();
               }
             }
+          }
+          break;
+        }
+        case 'KeyR': {
+          const st = useAppStore.getState();
+          if (st.observationLevel === 'C' && !st.elevatorRiding && !st.inAtlantisVestibule) {
+            st.setOaaDeployed(!st.oaaDeployed);
           }
           break;
         }
@@ -242,7 +249,8 @@ export function FirstPersonControls() {
         state.elevatorDoorsOpen,
         state.elevatorMoving,
         state.boardingDoorOpen,
-        state.elevatorDoorFactor
+        state.elevatorDoorFactor,
+        state.oaaDeployFactor
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
