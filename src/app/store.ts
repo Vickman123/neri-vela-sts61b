@@ -13,15 +13,14 @@ export type CloudQuality = 'low' | 'medium' | 'high';
 export type GraphicsProfile = 'desktop' | 'quest3s';
 export type ObservationLevelId = 'A' | 'B' | 'C';
 export type ElevatorPhase =
-  | 'IDLE'
-  | 'PLAYER_DETECTED'
-  | 'PANEL_OPEN'
-  | 'DESTINATION_SELECTED'
-  | 'DOORS_CLOSING'
+  | 'CLOSED'
+  | 'OPENING'
+  | 'OPEN'
+  | 'OCCUPIED'
+  | 'CLOSING'
   | 'MOVING'
-  | 'ARRIVING'
-  | 'DOORS_OPENING'
-  | 'READY_TO_EXIT';
+  | 'ARRIVED'
+  | 'EXIT';
 
 export interface SceneMetrics {
   fps: number;
@@ -98,6 +97,8 @@ interface AppState {
   requestObservationLevel: (level: ObservationLevelId) => void;
   setStairPrompt: (prompt: string | null) => void;
   callElevatorTo: (floor: ObservationLevelId) => void;
+  openElevatorDoors: () => void;
+  commandElevatorDirection: (dir: 'up' | 'down') => void;
   setElevatorPhase: (phase: ElevatorPhase) => void;
   setElevatorPanelOpen: (open: boolean) => void;
   setBoardingDoorOpen: (open: boolean) => void;
@@ -143,14 +144,14 @@ export const useAppStore = create<AppState>((set) => ({
   observationLevel: 'A',
   levelTeleportSeq: 0,
   stairPrompt: null,
-  elevatorY: 11.6,
-  elevatorFloor: 'B',
-  elevatorTargetFloor: 'B',
-  elevatorDoorsOpen: true,
-  elevatorDoorFactor: 1,
+  elevatorY: 0.8,
+  elevatorFloor: 'A',
+  elevatorTargetFloor: 'A',
+  elevatorDoorsOpen: false,
+  elevatorDoorFactor: 0,
   elevatorRiding: false,
   elevatorMoving: false,
-  elevatorPhase: 'IDLE',
+  elevatorPhase: 'CLOSED',
   elevatorPanelOpen: false,
   boardingDoorOpen: false,
   boardingDoorFactor: 0,
@@ -188,15 +189,49 @@ export const useAppStore = create<AppState>((set) => ({
   setStairPrompt: (stairPrompt) => set({ stairPrompt }),
   callElevatorTo: (floor) =>
     set((s) => {
-      if (s.elevatorFloor === floor && !s.elevatorMoving) {
+      if (s.elevatorMoving) return s;
+      if (s.elevatorFloor === floor) {
+        if (s.elevatorPhase === 'CLOSED') {
+          return { elevatorDoorsOpen: true, elevatorPhase: 'OPENING' };
+        }
         return s;
       }
       return {
         elevatorTargetFloor: floor,
         elevatorPanelOpen: false,
-        elevatorPhase: 'DESTINATION_SELECTED',
         elevatorDoorsOpen: false,
         elevatorMoving: true,
+        elevatorPhase: s.elevatorDoorFactor > 0.02 ? 'CLOSING' : 'MOVING',
+      };
+    }),
+  openElevatorDoors: () =>
+    set((s) => {
+      if (s.elevatorMoving) return s;
+      if (s.elevatorPhase === 'CLOSED' || s.elevatorPhase === 'EXIT') {
+        return { elevatorDoorsOpen: true, elevatorPhase: 'OPENING' };
+      }
+      return s;
+    }),
+  commandElevatorDirection: (dir) =>
+    set((s) => {
+      if (s.elevatorMoving || !s.elevatorRiding) return s;
+      if (s.elevatorPhase !== 'OCCUPIED' && s.elevatorPhase !== 'OPEN' && s.elevatorPhase !== 'EXIT') {
+        return s;
+      }
+      let nextFloor: ObservationLevelId | null = null;
+      if (dir === 'up') {
+        if (s.elevatorFloor === 'A') nextFloor = 'B';
+        else if (s.elevatorFloor === 'B') nextFloor = 'C';
+      } else {
+        if (s.elevatorFloor === 'C') nextFloor = 'B';
+        else if (s.elevatorFloor === 'B') nextFloor = 'A';
+      }
+      if (!nextFloor) return s;
+      return {
+        elevatorTargetFloor: nextFloor,
+        elevatorDoorsOpen: false,
+        elevatorMoving: true,
+        elevatorPhase: s.elevatorDoorFactor > 0.02 ? 'CLOSING' : 'MOVING',
       };
     }),
   setElevatorPhase: (elevatorPhase) => set({ elevatorPhase }),

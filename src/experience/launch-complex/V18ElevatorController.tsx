@@ -3,7 +3,7 @@
  * Proyecto: NERI VELA — STS-61-B (Experiencia Inmersiva WebXR)
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '@/app/store';
@@ -12,18 +12,63 @@ import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
 const ELEVATOR_BASE_Y = 11.6;
 const ELEVATOR_MAX_SPEED = 4.5;
 
+function makeButtonTexture(label: string, active: boolean, accent: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = active ? '#0f172a' : '#1e293b';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = active ? accent : '#475569';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, 244, 116);
+    ctx.fillStyle = active ? '#f8fafc' : '#64748b';
+    ctx.font = 'bold 42px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 128, 66);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /**
  * Controla directamente las mallas reales V18_Elev_Cabin_*, V18_Elev_Door_*
  * y V19_Atlantis_Boarding_Door dentro del GLB v19 ejecutando la máquina de estados
- * de 9 etapas del elevador y la compuerta animada del White Room.
+ * de 8 etapas (CLOSED -> OPENING -> OPEN -> OCCUPIED -> CLOSING -> MOVING -> ARRIVED -> EXIT)
+ * y conectando los controles ↑ SUBIR / ↓ BAJAR sobre el panel físico V18_Elev_Cabin_Panel.
  */
 export function V18ElevatorController() {
-  const { scene } = useThree();
+  const { scene, camera, gl } = useThree();
   const assetStatus = useAppStore((s) => s.assetStatus);
+  const elevatorFloor = useAppStore((s) => s.elevatorFloor);
+  const elevatorMoving = useAppStore((s) => s.elevatorMoving);
+  const elevatorY = useAppStore((s) => s.elevatorY);
+
   const cabinPartsRef = useRef<THREE.Object3D[]>([]);
   const doorNorthRef = useRef<THREE.Object3D | null>(null);
   const doorSouthRef = useRef<THREE.Object3D | null>(null);
   const boardingDoorRef = useRef<THREE.Object3D | null>(null);
+  const upBtnRef = useRef<THREE.Mesh | null>(null);
+  const downBtnRef = useRef<THREE.Mesh | null>(null);
+  const panelGroupRef = useRef<THREE.Group | null>(null);
+  const raycasterRef = useRef(new THREE.Raycaster());
+
+  const canGoUp = !elevatorMoving && elevatorFloor !== 'C';
+  const canGoDown = !elevatorMoving && elevatorFloor !== 'A';
+
+  const upTexture = useMemo(() => makeButtonTexture('↑ SUBIR', canGoUp, '#38bdf8'), [canGoUp]);
+  const downTexture = useMemo(() => makeButtonTexture('↓ BAJAR', canGoDown, '#fbbf24'), [canGoDown]);
+
+  useEffect(() => {
+    return () => {
+      upTexture.dispose();
+      downTexture.dispose();
+    };
+  }, [upTexture, downTexture]);
 
   useEffect(() => {
     if (assetStatus !== 'loaded') return;
@@ -51,7 +96,52 @@ export function V18ElevatorController() {
     doorNorthRef.current = dNorth;
     doorSouthRef.current = dSouth;
     boardingDoorRef.current = bDoor;
+
+    // Sincronizar posición inicial de cabina y puertas con el store
+    const st = useAppStore.getState();
+    const offsetY = st.elevatorY - ELEVATOR_BASE_Y;
+    for (let i = 0; i < parts.length; i++) {
+      parts[i].position.y = offsetY;
+    }
+    const slide = st.elevatorDoorFactor * 1.25;
+    if (dNorth) (dNorth as THREE.Object3D).position.z = -slide;
+    if (dSouth) (dSouth as THREE.Object3D).position.z = slide;
   }, [assetStatus, scene]);
+
+  // Raycast de clic sobre los botones físicos ↑ SUBIR / ↓ BAJAR de V18_Elev_Cabin_Panel
+  useEffect(() => {
+    const dom = gl.domElement;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const st = useAppStore.getState();
+      if (!st.elevatorRiding || st.elevatorMoving) return;
+      const targets: THREE.Object3D[] = [];
+      if (upBtnRef.current) targets.push(upBtnRef.current);
+      if (downBtnRef.current) targets.push(downBtnRef.current);
+      if (targets.length === 0) return;
+
+      const ndc = new THREE.Vector2(0, 0);
+      if (document.pointerLockElement !== dom) {
+        const rect = dom.getBoundingClientRect();
+        ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      raycasterRef.current.setFromCamera(ndc, camera);
+      const hits = raycasterRef.current.intersectObjects(targets, false);
+      if (hits.length > 0) {
+        const hitName = hits[0].object.name;
+        if (hitName === 'V18_Panel_Btn_Up') {
+          st.commandElevatorDirection('up');
+        } else if (hitName === 'V18_Panel_Btn_Down') {
+          st.commandElevatorDirection('down');
+        }
+      }
+    };
+
+    dom.addEventListener('pointerdown', onPointerDown);
+    return () => dom.removeEventListener('pointerdown', onPointerDown);
+  }, [camera, gl]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -65,10 +155,10 @@ export function V18ElevatorController() {
     }
 
     if (doorNorthRef.current && doorSouthRef.current) {
-      const slide = doorFactor * 0.95;
-      // En Three.js, las dos hojas se separan a lo largo del eje Z (+Z/-Z)
-      doorNorthRef.current.position.z = slide;
-      doorSouthRef.current.position.z = -slide;
+      const slide = doorFactor * 1.25;
+      // V18_Elev_Door_N (Z 2.10..3.50) abre hacia -Z; V18_Elev_Door_S (Z 3.50..4.90) abre hacia +Z
+      doorNorthRef.current.position.z = -slide;
+      doorSouthRef.current.position.z = slide;
     }
 
     // Animación de puerta corrediza de acceso al Atlantis (0 = cerrada, 1 = abierta)
@@ -90,36 +180,31 @@ export function V18ElevatorController() {
     let nextDoorsOpen = state.elevatorDoorsOpen;
     let nextPhase = state.elevatorPhase;
 
-    if (state.elevatorPhase === 'DESTINATION_SELECTED') {
-      nextDoorsOpen = false;
-      nextMoving = true;
-      nextPhase = doorFactor > 0.02 ? 'DOORS_CLOSING' : 'MOVING';
-    } else if (state.elevatorPhase === 'DOORS_CLOSING' && doorFactor <= 0.02) {
-      nextPhase = 'MOVING';
+    if (state.elevatorPhase === 'OPENING' && doorFactor >= 0.98) {
+      nextPhase = state.elevatorRiding ? 'OCCUPIED' : 'OPEN';
+    } else if (state.elevatorPhase === 'CLOSING' && doorFactor <= 0.02) {
+      nextPhase = state.elevatorMoving ? 'MOVING' : 'CLOSED';
     } else if (state.elevatorPhase === 'MOVING') {
       const targetY = OBSERVATION_LEVELS[state.elevatorTargetFloor].floorY;
       const diff = targetY - state.elevatorY;
       const dist = Math.abs(diff);
-      // Aceleración/desaceleración suave hasta 4.5 m/s
       const speed = Math.min(ELEVATOR_MAX_SPEED, Math.max(1.2, dist * 1.4));
       const step = speed * dt;
 
       if (dist <= step) {
         nextY = targetY;
         nextFloor = state.elevatorTargetFloor;
-        nextPhase = 'ARRIVING';
+        nextPhase = 'ARRIVED';
       } else {
         nextY = state.elevatorY + Math.sign(diff) * step;
       }
-    } else if (state.elevatorPhase === 'ARRIVING') {
+    } else if (state.elevatorPhase === 'ARRIVED') {
       nextDoorsOpen = true;
       nextMoving = false;
-      nextPhase = 'DOORS_OPENING';
+      nextPhase = 'OPENING';
       if (state.elevatorRiding) {
         useAppStore.setState({ observationLevel: nextFloor });
       }
-    } else if (state.elevatorPhase === 'DOORS_OPENING' && doorFactor >= 0.98) {
-      nextPhase = 'READY_TO_EXIT';
     }
 
     if (
@@ -144,7 +229,27 @@ export function V18ElevatorController() {
     for (let i = 0; i < cabinPartsRef.current.length; i++) {
       cabinPartsRef.current[i].position.y = offsetY;
     }
+    if (panelGroupRef.current) {
+      panelGroupRef.current.position.y = nextY + 1.25;
+    }
   });
 
-  return null;
+  if (assetStatus !== 'loaded') return null;
+
+  return (
+    <group
+      ref={panelGroupRef}
+      position={[-21.555, elevatorY + 1.25, 2.3]}
+      rotation={[0, -Math.PI / 2, 0]}
+    >
+      <mesh ref={upBtnRef} name="V18_Panel_Btn_Up" position={[0, 0.095, 0]}>
+        <planeGeometry args={[0.24, 0.12]} />
+        <meshBasicMaterial map={upTexture} toneMapped={false} />
+      </mesh>
+      <mesh ref={downBtnRef} name="V18_Panel_Btn_Down" position={[0, -0.095, 0]}>
+        <planeGeometry args={[0.24, 0.12]} />
+        <meshBasicMaterial map={downTexture} toneMapped={false} />
+      </mesh>
+    </group>
+  );
 }

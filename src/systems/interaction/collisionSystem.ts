@@ -4,7 +4,7 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import * as THREE from 'three';
-import type { ObservationLevelId } from '@/app/store';
+import type { ElevatorPhase, ObservationLevelId } from '@/app/store';
 import { OBSERVATION_LEVELS } from './verticalAccess';
 
 export interface Box2DBounds {
@@ -50,8 +50,10 @@ export const V18_EAST_STAIRS = {
  * - Plataforma Nivel C + OAA + White Room: Y = 42.0 m
  */
 export const V18_ELEVATOR = {
-  cabin: { minX: -24.3, maxX: -21.4, minZ: 2.0, maxZ: 5.0, centerX: -22.9, centerZ: 3.5 },
-  vestibule: { minX: -21.4, maxX: -18.5, minZ: 1.6, maxZ: 5.4 },
+  cabin: { minX: -24.25, maxX: -21.45, minZ: 2.15, maxZ: 4.85, centerX: -22.9, centerZ: 3.5 },
+  doorway: { minZ: 2.25, maxZ: 4.75, thresholdX: -21.3 },
+  shaft: { minX: -24.85, maxX: -21.3, minZ: 1.65, maxZ: 5.35 },
+  vestibule: { minX: -21.3, maxX: -18.5, minZ: 1.6, maxZ: 5.4 },
 } as const;
 
 const COLLIDER_OBJECT_PREFIXES = [
@@ -142,8 +144,8 @@ export function isInAtlantisVestibule(x: number, z: number, level: ObservationLe
 }
 
 export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
-  // V18_Elev_Lobby_C: X [-21.4, -17.6], Z [-1.6, 5.2]
-  if (x >= -21.4 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
+  // V18_Elev_Lobby_C: X [-21.3, -17.6], Z [-1.6, 5.2]
+  if (x >= -21.3 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
   // FSS_Orbiter_Access_Arm / V19_OAA_Walkway_Floor: X [-18.96, -4.18], Z [-3.2, 4.9]
   if (x >= -18.96 && x <= -4.18 && z >= -3.2 && z <= 4.9) return true;
   // V19_Atlantis_Boarding_Vestibule (sólo accesible cuando V19_Atlantis_Boarding_Door está abierta)
@@ -151,19 +153,44 @@ export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false
   return false;
 }
 
+export function isInElevatorDoorway(z: number): boolean {
+  return z >= V18_ELEVATOR.doorway.minZ && z <= V18_ELEVATOR.doorway.maxZ;
+}
+
+export function isInsideShaftBounds(x: number, z: number): boolean {
+  const s = V18_ELEVATOR.shaft;
+  return x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ;
+}
+
 export function getContextualPrompt(
   x: number,
   z: number,
   level: ObservationLevelId,
   elevatorMoving: boolean,
-  boardingDoorOpen = false
+  boardingDoorOpen = false,
+  elevatorPhase: ElevatorPhase = 'CLOSED',
+  elevatorFloor: ObservationLevelId = 'A',
+  elevatorRiding = false
 ): string | null {
   if (elevatorMoving) return null;
   if (isNearAtlantisBoardingDoor(x, z, level)) {
     return boardingDoorOpen ? 'E · Cerrar acceso al Atlantis' : 'E · Abrir acceso al Atlantis';
   }
+  if (elevatorRiding || isInElevatorCabin(x, z)) {
+    if (elevatorFloor === 'A') return 'Panel físico interior: Clic en ↑ SUBIR';
+    if (elevatorFloor === 'C') return 'Panel físico interior: Clic en ↓ BAJAR';
+    return 'Panel físico interior: Clic en ↑ SUBIR / ↓ BAJAR';
+  }
   if (isNearElevatorDoor(x, z)) {
-    return 'E · Interactuar con elevador';
+    if (elevatorFloor !== level) {
+      return '[E] LLAMAR ELEVADOR';
+    }
+    if (elevatorPhase === 'CLOSED' || elevatorPhase === 'EXIT') {
+      return '[E] ABRIR ELEVADOR';
+    }
+    if (elevatorPhase === 'OPEN') {
+      return 'Entra a la cabina del elevador';
+    }
   }
   if (isInFlight1(x, z) || isInMidLanding(x, z) || isInFlight2(x, z)) {
     return level === 'A' ? 'W · Subir escaleras' : 'S · Bajar escaleras';
@@ -225,30 +252,28 @@ export function resolvePlayerMovement(
   elevatorFloor: ObservationLevelId,
   elevatorDoorsOpen: boolean,
   elevatorMoving: boolean,
-  boardingDoorOpen = false
+  boardingDoorOpen = false,
+  elevatorDoorFactor = 1
 ): MovementResult {
-  if (elevatorMoving) {
-    return { x: currentX, z: currentZ, collided: false, ridingElevator: true };
-  }
+  const canPassDoor =
+    !elevatorMoving &&
+    elevatorDoorsOpen &&
+    elevatorDoorFactor >= 0.85 &&
+    elevatorFloor === level;
 
-  const canEnterCabin = elevatorDoorsOpen && elevatorFloor === level;
-
-  // Dentro de la cabina del elevador v18
+  // Dentro de la cabina del elevador (paredes y puerta separadas)
   if (isInElevatorCabin(currentX, currentZ)) {
-    if (!canEnterCabin) {
-      const c = V18_ELEVATOR.cabin;
-      const x = Math.max(c.minX + 0.4, Math.min(c.maxX - 0.4, nextX));
-      const z = Math.max(c.minZ + 0.4, Math.min(c.maxZ - 0.4, nextZ));
-      return { x, z, collided: x !== nextX || z !== nextZ, ridingElevator: true };
-    }
-    if (isInElevatorCabin(nextX, nextZ)) {
-      return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
-    }
-    // Salir por puerta este (X > -21.4) hacia vestíbulo/pasarela
-    if (nextX > V18_ELEVATOR.cabin.maxX && nextZ >= 2.0 && nextZ <= 5.0) {
+    const c = V18_ELEVATOR.cabin;
+    if (canPassDoor && nextX > c.maxX && isInElevatorDoorway(nextZ)) {
       return { x: nextX, z: nextZ, collided: false, ridingElevator: false };
     }
-    return { x: currentX, z: currentZ, collided: true, ridingElevator: true };
+    const x = Math.max(c.minX + 0.3, Math.min(c.maxX - 0.15, nextX));
+    const z = Math.max(c.minZ + 0.3, Math.min(c.maxZ - 0.3, nextZ));
+    return { x, z, collided: x !== nextX || z !== nextZ, ridingElevator: true };
+  }
+
+  if (elevatorMoving) {
+    return { x: currentX, z: currentZ, collided: false, ridingElevator: false };
   }
 
   // Torre de escaleras Este (A <-> B)
@@ -279,7 +304,7 @@ export function resolvePlayerMovement(
 
     // Cruzar por pasarela oeste (-21.4..-20.0, Z 1.8..5.2) hacia elevador FSS
     if (nextX < b.minX && nextZ >= 1.8 && nextZ <= 5.2) {
-      if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+      if (canPassDoor && isInElevatorCabin(nextX, nextZ) && isInElevatorDoorway(nextZ)) {
         return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
       }
       if (nextX >= -21.3) {
@@ -308,7 +333,7 @@ export function resolvePlayerMovement(
 
   // Nivel C (Lobby C -> Orbiter Access Arm -> White Room)
   if (level === 'C') {
-    if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+    if (canPassDoor && isInElevatorCabin(nextX, nextZ) && isInElevatorDoorway(nextZ)) {
       return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
     }
     if (isInLevelCWalkway(nextX, nextZ, boardingDoorOpen)) {
@@ -325,7 +350,7 @@ export function resolvePlayerMovement(
   }
 
   // Nivel A (Terreno y Apron)
-  if (canEnterCabin && isInElevatorCabin(nextX, nextZ)) {
+  if (canPassDoor && isInElevatorCabin(nextX, nextZ) && isInElevatorDoorway(nextZ)) {
     return { x: nextX, z: nextZ, collided: false, ridingElevator: true };
   }
 
@@ -336,13 +361,13 @@ export function resolvePlayerMovement(
   let outZ = currentZ;
   let collided = clampedX !== nextX || clampedZ !== nextZ;
 
-  if (isPositionWalkable(clampedX, outZ, colliders)) {
+  if (!isInsideShaftBounds(clampedX, outZ) && isPositionWalkable(clampedX, outZ, colliders)) {
     outX = clampedX;
   } else {
     collided = true;
   }
 
-  if (isPositionWalkable(outX, clampedZ, colliders)) {
+  if (!isInsideShaftBounds(outX, clampedZ) && isPositionWalkable(outX, clampedZ, colliders)) {
     outZ = clampedZ;
   } else {
     collided = true;

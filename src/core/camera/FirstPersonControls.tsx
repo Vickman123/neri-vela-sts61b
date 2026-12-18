@@ -99,21 +99,12 @@ export function FirstPersonControls() {
             break;
           }
           if (isNearElevatorDoor(camera.position.x, camera.position.z) && !st.elevatorMoving) {
-            if (st.elevatorFloor !== st.observationLevel && !isInElevatorCabin(camera.position.x, camera.position.z)) {
-              // Si la cabina está en otro nivel, llamarla suavemente al nivel actual
-              st.callElevatorTo(st.observationLevel);
-            } else {
-              const nextOpen = !st.elevatorPanelOpen;
-              if (nextOpen) {
-                isDraggingRef.current = false;
-                if (document.pointerLockElement === dom) {
-                  document.exitPointerLock?.();
-                }
+            if (!isInElevatorCabin(camera.position.x, camera.position.z)) {
+              if (st.elevatorFloor !== st.observationLevel) {
+                st.callElevatorTo(st.observationLevel);
+              } else if (st.elevatorPhase === 'CLOSED' || st.elevatorPhase === 'EXIT') {
+                st.openElevatorDoors();
               }
-              st.setElevatorState({
-                elevatorPanelOpen: nextOpen,
-                elevatorPhase: nextOpen ? 'PANEL_OPEN' : 'PLAYER_DETECTED',
-              });
             }
           }
           break;
@@ -147,7 +138,6 @@ export function FirstPersonControls() {
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      if (useAppStore.getState().elevatorPanelOpen) return;
       const isLocked = document.pointerLockElement === dom;
       if (!isLocked && !isDraggingRef.current) return;
 
@@ -160,7 +150,7 @@ export function FirstPersonControls() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 || useAppStore.getState().elevatorPanelOpen) return;
+      if (e.button !== 0) return;
       isDraggingRef.current = true;
       if (document.pointerLockElement !== dom && typeof dom.requestPointerLock === 'function') {
         try {
@@ -251,7 +241,8 @@ export function FirstPersonControls() {
         state.elevatorFloor,
         state.elevatorDoorsOpen,
         state.elevatorMoving,
-        state.boardingDoorOpen
+        state.boardingDoorOpen,
+        state.elevatorDoorFactor
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
@@ -280,13 +271,20 @@ export function FirstPersonControls() {
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
     }
 
-    // Gestión de estados PLAYER_DETECTED / READY_TO_EXIT / IDLE fuera de movimiento
+    // Gestión de estados OCCUPIED / EXIT / CLOSING fuera de movimiento
     if (!liveState.elevatorMoving) {
+      const inCabin = isInElevatorCabin(camera.position.x, camera.position.z);
       const near = isNearElevatorDoor(camera.position.x, camera.position.z);
-      if (near && liveState.elevatorPhase === 'IDLE') {
-        liveState.setElevatorPhase('PLAYER_DETECTED');
-      } else if (!near && liveState.elevatorPhase !== 'IDLE') {
-        liveState.setElevatorState({ elevatorPhase: 'IDLE', elevatorPanelOpen: false });
+      if (inCabin) {
+        if (!liveState.elevatorRiding || liveState.elevatorPhase === 'OPEN') {
+          liveState.setElevatorState({ elevatorRiding: true, elevatorPhase: 'OCCUPIED' });
+        }
+      } else {
+        if (liveState.elevatorRiding || liveState.elevatorPhase === 'OCCUPIED') {
+          liveState.setElevatorState({ elevatorRiding: false, elevatorPhase: 'EXIT' });
+        } else if (!near && (liveState.elevatorPhase === 'OPEN' || liveState.elevatorPhase === 'EXIT')) {
+          liveState.setElevatorState({ elevatorDoorsOpen: false, elevatorPhase: 'CLOSING' });
+        }
       }
     }
 
@@ -306,7 +304,10 @@ export function FirstPersonControls() {
       camera.position.z,
       liveState.observationLevel,
       liveState.elevatorMoving,
-      liveState.boardingDoorOpen
+      liveState.boardingDoorOpen,
+      liveState.elevatorPhase,
+      liveState.elevatorFloor,
+      liveState.elevatorRiding
     );
     if (prompt !== liveState.stairPrompt) {
       liveState.setStairPrompt(prompt);
