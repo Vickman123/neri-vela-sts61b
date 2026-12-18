@@ -163,21 +163,17 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
           className="pointer-events-none relative z-[2] mx-auto mt-2 w-64 sm:w-72 md:absolute md:-bottom-3 md:-left-[1%] md:mt-0 md:w-[42vw] md:max-w-[590px]"
         >
           <img
-            src="/images/layers/neri-vela-portrait.png"
+            src="/images/layers/neri-vela-portrait-cutout.png"
             alt="Dr. Rodolfo Neri Vela, Especialista de Carga STS-61-B"
             className="h-auto w-full object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.7)]"
-            style={{
-              maskImage: 'linear-gradient(to right, black 78%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to right, black 78%, transparent 100%)',
-            }}
             draggable={false}
           />
         </div>
 
-        {/* Capa D: Atlantis y torre LC-39A independientes (+40% presencia visual + resplandor cálido) */}
+        {/* Capa D: Atlantis independiente con transparencia real */}
         <div
           ref={shuttleRef}
-          className="pointer-events-none relative z-[2] hidden md:absolute md:-right-[1%] md:bottom-[4%] md:block md:w-[37vw] md:max-w-[515px]"
+          className="pointer-events-none relative z-[2] hidden md:absolute md:right-[2%] md:bottom-[4%] md:block md:w-[27vw] md:max-w-[380px]"
         >
           {/* Resplandor cálido detrás del Atlantis */}
           <div
@@ -189,13 +185,9 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
             className="cover-steam-plume absolute bottom-[8%] left-[18%] h-32 w-44 rounded-full bg-[radial-gradient(circle,_rgba(255,244,224,0.5)_0%,_transparent_70%)] blur-lg"
           />
           <img
-            src="/images/layers/atlantis-launch-pad.png"
+            src="/images/layers/atlantis-launch-pad-cutout.png"
             alt="Transbordador espacial Atlantis en plataforma de lanzamiento LC-39A"
             className="relative h-auto w-full object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
-            style={{
-              maskImage: 'linear-gradient(to left, black 82%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to left, black 82%, transparent 100%)',
-            }}
             draggable={false}
           />
         </div>
