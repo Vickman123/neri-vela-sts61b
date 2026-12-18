@@ -161,8 +161,8 @@ export function isInAtlantisVestibule(x: number, z: number, level: ObservationLe
 export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
   // V18_Elev_Lobby_C: X [-21.35, -17.5], Z [-1.6, 5.2]
   if (x >= -21.35 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
-  // V20_Catwalk_Transition_Deck (Z_3js = -Y_bl): X [-20.00, -17.60], Z [-3.45, -1.45]
-  if (x >= -19.95 && x <= -17.6 && z >= -3.35 && z <= -1.45) return true;
+  // V23_Bridge_Deck (Z_3js = -Y_bl): X [-17.62, -14.40], Z [-0.70, 2.00]
+  if (x >= -17.62 && x <= -14.4 && z >= -0.7 && z <= 2.0) return true;
   // Brazo diagonal real FSS_Orbiter_Access_Arm: (-18.96, -1.66) -> (-3.04, +3.26)
   if (x >= -18.96 && x <= -3.5) {
     const t = (x + 18.96) / 15.92;
