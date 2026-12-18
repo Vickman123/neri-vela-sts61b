@@ -35,6 +35,9 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const elevatorFloor = useAppStore((s) => s.elevatorFloor);
   const elevatorTargetFloor = useAppStore((s) => s.elevatorTargetFloor);
   const elevatorMoving = useAppStore((s) => s.elevatorMoving);
+  const elevatorPhase = useAppStore((s) => s.elevatorPhase);
+  const openElevatorDoors = useAppStore((s) => s.openElevatorDoors);
+  const callElevatorTo = useAppStore((s) => s.callElevatorTo);
   const inAtlantisVestibule = useAppStore((s) => s.inAtlantisVestibule);
 
   return (
@@ -127,11 +130,25 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
 
         {(stairPrompt || elevatorMoving) && (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
-            <span>
-              {elevatorMoving
-                ? `Elevador FSS · Piso ${elevatorFloor} → ${elevatorTargetFloor}`
-                : stairPrompt}
-            </span>
+            {elevatorMoving ? (
+              <span>{`Elevador FSS · Piso ${elevatorFloor} → ${elevatorTargetFloor}`}</span>
+            ) : stairPrompt === '[E] ABRIR ELEVADOR' || stairPrompt === '[E] LLAMAR ELEVADOR' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (elevatorFloor !== observationLevel) {
+                    callElevatorTo(observationLevel);
+                  } else if (elevatorPhase === 'CLOSED' || elevatorPhase === 'EXIT') {
+                    openElevatorDoors();
+                  }
+                }}
+                className="cursor-pointer rounded bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-amber-200"
+              >
+                {stairPrompt} (Clic aquí)
+              </button>
+            ) : (
+              <span>{stairPrompt}</span>
+            )}
           </div>
         )}
 

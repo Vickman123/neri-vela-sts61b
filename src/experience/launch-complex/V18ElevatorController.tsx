@@ -115,9 +115,9 @@ export function V18ElevatorController() {
       if (e.button !== 0) return;
       const st = useAppStore.getState();
       if (!st.elevatorRiding || st.elevatorMoving) return;
-      const targets: THREE.Object3D[] = [];
-      if (upBtnRef.current) targets.push(upBtnRef.current);
-      if (downBtnRef.current) targets.push(downBtnRef.current);
+      const targets: THREE.Object3D[] = panelGroupRef.current
+        ? panelGroupRef.current.children
+        : [];
       if (targets.length === 0) return;
 
       const ndc = new THREE.Vector2(0, 0);
@@ -239,15 +239,24 @@ export function V18ElevatorController() {
   return (
     <group
       ref={panelGroupRef}
-      position={[-21.555, elevatorY + 1.25, 2.3]}
-      rotation={[0, -Math.PI / 2, 0]}
+      position={[-21.485, elevatorY + 1.25, 2.3]}
     >
-      <mesh ref={upBtnRef} name="V18_Panel_Btn_Up" position={[0, 0.095, 0]}>
+      {/* Cara interior mirando hacia -X (dentro de la cabina) */}
+      <mesh ref={upBtnRef} name="V18_Panel_Btn_Up" position={[-0.072, 0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.24, 0.12]} />
         <meshBasicMaterial map={upTexture} toneMapped={false} />
       </mesh>
-      <mesh ref={downBtnRef} name="V18_Panel_Btn_Down" position={[0, -0.095, 0]}>
+      <mesh ref={downBtnRef} name="V18_Panel_Btn_Down" position={[-0.072, -0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.24, 0.12]} />
+        <meshBasicMaterial map={downTexture} toneMapped={false} />
+      </mesh>
+      {/* Cara mirando hacia +Z (visible desde el vano de la puerta) */}
+      <mesh name="V18_Panel_Btn_Up" position={[0, 0.095, 0.155]}>
+        <planeGeometry args={[0.14, 0.12]} />
+        <meshBasicMaterial map={upTexture} toneMapped={false} />
+      </mesh>
+      <mesh name="V18_Panel_Btn_Down" position={[0, -0.095, 0.155]}>
+        <planeGeometry args={[0.14, 0.12]} />
         <meshBasicMaterial map={downTexture} toneMapped={false} />
       </mesh>
     </group>

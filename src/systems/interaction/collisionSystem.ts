@@ -13,6 +13,7 @@ export interface Box2DBounds {
   maxX: number;
   minZ: number;
   maxZ: number;
+  minY: number;
 }
 
 export const EXPLORATION_LIMITS = {
@@ -50,8 +51,8 @@ export const V18_EAST_STAIRS = {
  * - Plataforma Nivel C + OAA + White Room: Y = 42.0 m
  */
 export const V18_ELEVATOR = {
-  cabin: { minX: -24.25, maxX: -21.45, minZ: 2.15, maxZ: 4.85, centerX: -22.9, centerZ: 3.5 },
-  doorway: { minZ: 2.25, maxZ: 4.75, thresholdX: -21.3 },
+  cabin: { minX: -24.25, maxX: -21.3, minZ: 1.95, maxZ: 5.05, centerX: -22.9, centerZ: 3.5 },
+  doorway: { minZ: 1.95, maxZ: 5.05, thresholdX: -21.3 },
   shaft: { minX: -24.85, maxX: -21.3, minZ: 1.65, maxZ: 5.35 },
   vestibule: { minX: -21.3, maxX: -18.5, minZ: 1.6, maxZ: 5.4 },
 } as const;
@@ -94,6 +95,7 @@ export function buildStructuralColliders(root: THREE.Object3D): Box2DBounds[] {
       maxX: tempBox.max.x,
       minZ: tempBox.min.z,
       maxZ: tempBox.max.z,
+      minY: tempBox.min.y,
     });
   });
 
@@ -144,10 +146,16 @@ export function isInAtlantisVestibule(x: number, z: number, level: ObservationLe
 }
 
 export function isInLevelCWalkway(x: number, z: number, boardingDoorOpen = false): boolean {
-  // V18_Elev_Lobby_C: X [-21.3, -17.6], Z [-1.6, 5.2]
-  if (x >= -21.3 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
-  // FSS_Orbiter_Access_Arm / V19_OAA_Walkway_Floor: X [-18.96, -4.18], Z [-3.2, 4.9]
-  if (x >= -18.96 && x <= -4.18 && z >= -3.2 && z <= 4.9) return true;
+  // V18_Elev_Lobby_C: X [-21.35, -17.5], Z [-1.6, 5.2]
+  if (x >= -21.35 && x <= -17.5 && z >= -1.6 && z <= 5.2) return true;
+  // V20_Catwalk_Transition_Deck (Z_3js = -Y_bl): X [-20.00, -17.60], Z [-3.45, -1.45]
+  if (x >= -19.95 && x <= -17.6 && z >= -3.35 && z <= -1.45) return true;
+  // Brazo diagonal real FSS_Orbiter_Access_Arm: (-18.96, -1.66) -> (-3.04, +3.26)
+  if (x >= -18.96 && x <= -4.15) {
+    const t = (x + 18.96) / 15.92;
+    const zCenter = -1.66 + t * 4.92;
+    if (Math.abs(z - zCenter) <= 1.05) return true;
+  }
   // V19_Atlantis_Boarding_Vestibule (sólo accesible cuando V19_Atlantis_Boarding_Door está abierta)
   if (boardingDoorOpen && x >= -4.2 && x <= -1.45 && z >= 2.9 && z <= 5.2) return true;
   return false;
@@ -221,6 +229,8 @@ export function isPositionWalkable(
 
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
+    // En Nivel A (Y = 0.8 m) las estructuras elevadas (> 2.8 m, p. ej. MLP_Deck_West) pasan por encima
+    if (c.minY > 2.8) continue;
     if (
       x + radius > c.minX &&
       x - radius < c.maxX &&
@@ -267,7 +277,7 @@ export function resolvePlayerMovement(
     if (canPassDoor && nextX > c.maxX && isInElevatorDoorway(nextZ)) {
       return { x: nextX, z: nextZ, collided: false, ridingElevator: false };
     }
-    const x = Math.max(c.minX + 0.3, Math.min(c.maxX - 0.15, nextX));
+    const x = Math.max(c.minX + 0.3, Math.min(c.maxX - 0.05, nextX));
     const z = Math.max(c.minZ + 0.3, Math.min(c.maxZ - 0.3, nextZ));
     return { x, z, collided: x !== nextX || z !== nextZ, ridingElevator: true };
   }
