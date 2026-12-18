@@ -261,28 +261,33 @@ export function V18ElevatorController() {
   if (assetStatus !== 'loaded') return null;
 
   return (
-    <group
-      ref={panelGroupRef}
-      position={[-21.485, elevatorY + 1.25, 2.3]}
-    >
-      {/* Cara interior mirando hacia -X (dentro de la cabina) */}
-      <mesh ref={upBtnRef} name="V18_Panel_Btn_Up" position={[-0.072, 0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[0.24, 0.12]} />
-        <meshBasicMaterial map={upTexture} toneMapped={false} />
-      </mesh>
-      <mesh ref={downBtnRef} name="V18_Panel_Btn_Down" position={[-0.072, -0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[0.24, 0.12]} />
-        <meshBasicMaterial map={downTexture} toneMapped={false} />
-      </mesh>
-      {/* Cara mirando hacia +Z (visible desde el vano de la puerta) */}
-      <mesh name="V18_Panel_Btn_Up" position={[0, 0.095, 0.155]}>
-        <planeGeometry args={[0.14, 0.12]} />
-        <meshBasicMaterial map={upTexture} toneMapped={false} />
-      </mesh>
-      <mesh name="V18_Panel_Btn_Down" position={[0, -0.095, 0.155]}>
-        <planeGeometry args={[0.14, 0.12]} />
-        <meshBasicMaterial map={downTexture} toneMapped={false} />
-      </mesh>
-    </group>
+    <>
+      <group
+        ref={panelGroupRef}
+        position={[-21.485, elevatorY + 1.25, 2.3]}
+      >
+        {/* Cara interior mirando hacia -X (dentro de la cabina) */}
+        <mesh ref={upBtnRef} name="V18_Panel_Btn_Up" position={[-0.072, 0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[0.24, 0.12]} />
+          <meshBasicMaterial map={upTexture} toneMapped={false} />
+        </mesh>
+        <mesh ref={downBtnRef} name="V18_Panel_Btn_Down" position={[-0.072, -0.095, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[0.24, 0.12]} />
+          <meshBasicMaterial map={downTexture} toneMapped={false} />
+        </mesh>
+        {/* Cara mirando hacia +Z (visible desde el vano de la puerta) */}
+        <mesh name="V18_Panel_Btn_Up" position={[0, 0.095, 0.155]}>
+          <planeGeometry args={[0.14, 0.12]} />
+          <meshBasicMaterial map={upTexture} toneMapped={false} />
+        </mesh>
+        <mesh name="V18_Panel_Btn_Down" position={[0, -0.095, 0.155]}>
+          <planeGeometry args={[0.14, 0.12]} />
+          <meshBasicMaterial map={downTexture} toneMapped={false} />
+        </mesh>
+      </group>
+      {/* Iluminación interior del White Room e interior del Atlantis */}
+      <pointLight position={[-2.9, 43.9, 4.4]} intensity={4.5} distance={7} decay={2} color="#fff7ed" />
+      <pointLight position={[-1.4, 43.7, 5.1]} intensity={4.0} distance={6} decay={2} color="#f8fafc" />
+    </>
   );
 }
