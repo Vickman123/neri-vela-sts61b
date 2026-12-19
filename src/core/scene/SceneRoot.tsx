@@ -14,6 +14,7 @@ import { CameraRig } from '@/core/camera/CameraRig';
 import { PadEnvironment } from '@/experience/environment/PadEnvironment';
 import { LaunchComplexModel } from '@/experience/launch-complex/LaunchComplexModel';
 import { V18ElevatorController } from '@/experience/launch-complex/V18ElevatorController';
+import { AtlantisInteriorLoader } from '@/experience/atlantis/AtlantisInteriorLoader';
 import { CharacterSlot } from '@/experience/characters/CharacterSlot';
 import { XRControllers } from '@/xr/controllers/XRControllers';
 import { attachVRSessionToRenderer } from '@/xr/session/webxrSupport';
@@ -157,6 +158,7 @@ export function SceneRoot({ onRendererReady }: SceneRootProps) {
       <PadEnvironment />
       <LaunchComplexModel active={active} />
       {active && <V18ElevatorController />}
+      {active && <AtlantisInteriorLoader />}
       <CharacterSlot />
       <CameraRig />
       <PostProcessingEffects />

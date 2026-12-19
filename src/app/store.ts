@@ -12,6 +12,7 @@ export type CoverSectionId = 'mission' | 'neri-vela' | 'atlantis' | 'lc39a' | 's
 export type CloudQuality = 'low' | 'medium' | 'high';
 export type GraphicsProfile = 'desktop' | 'quest3s';
 export type ObservationLevelId = 'A' | 'B' | 'C';
+export type InteriorDeckId = 'MIDDECK' | 'FLIGHT_DECK';
 export type ElevatorPhase =
   | 'CLOSED'
   | 'OPENING'
@@ -79,6 +80,11 @@ interface AppState {
   inAtlantisVestibule: boolean;
   oaaDeployed: boolean;
   oaaDeployFactor: number;
+  insideAtlantisInterior: boolean;
+  interiorDeck: InteriorDeckId;
+  interiorAssetStatus: AssetStatus;
+  enterAtlantisSeq: number;
+  exitAtlantisSeq: number;
   setViewMode: (mode: ViewMode) => void;
   setAssetStatus: (status: AssetStatus, message?: string | null) => void;
   setLoadProgress: (progress: number) => void;
@@ -106,6 +112,10 @@ interface AppState {
   setBoardingDoorOpen: (open: boolean) => void;
   setOaaDeployed: (deployed: boolean) => void;
   setOaaDeployFactor: (factor: number) => void;
+  setInteriorAssetStatus: (status: AssetStatus) => void;
+  setInteriorDeck: (deck: InteriorDeckId) => void;
+  enterAtlantisInterior: () => void;
+  exitAtlantisInterior: () => void;
   setBoardingState: (patch: {
     boardingDoorOpen?: boolean;
     boardingDoorFactor?: number;
@@ -163,6 +173,11 @@ export const useAppStore = create<AppState>((set) => ({
   inAtlantisVestibule: false,
   oaaDeployed: true,
   oaaDeployFactor: 1,
+  insideAtlantisInterior: false,
+  interiorDeck: 'MIDDECK',
+  interiorAssetStatus: 'idle',
+  enterAtlantisSeq: 0,
+  exitAtlantisSeq: 0,
   setViewMode: (viewMode) => set({ viewMode }),
   setAssetStatus: (assetStatus, errorMessage = null) => set({ assetStatus, errorMessage }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
@@ -249,6 +264,20 @@ export const useAppStore = create<AppState>((set) => ({
       boardingDoorOpen: oaaDeployed ? s.boardingDoorOpen : false,
     })),
   setOaaDeployFactor: (oaaDeployFactor) => set({ oaaDeployFactor }),
+  setInteriorAssetStatus: (interiorAssetStatus) => set({ interiorAssetStatus }),
+  setInteriorDeck: (interiorDeck) => set({ interiorDeck }),
+  enterAtlantisInterior: () =>
+    set((s) => ({
+      insideAtlantisInterior: true,
+      interiorDeck: 'MIDDECK',
+      enterAtlantisSeq: s.enterAtlantisSeq + 1,
+    })),
+  exitAtlantisInterior: () =>
+    set((s) => ({
+      insideAtlantisInterior: false,
+      interiorDeck: 'MIDDECK',
+      exitAtlantisSeq: s.exitAtlantisSeq + 1,
+    })),
   setBoardingState: (patch) => set(patch),
   setElevatorState: (patch) => set(patch),
 }));

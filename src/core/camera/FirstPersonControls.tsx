@@ -9,13 +9,20 @@ import * as THREE from 'three';
 import { useAppStore } from '@/app/store';
 import { CAMERA_CONFIG } from '@/core/engine/rendererConfig';
 import {
+  ATLANTIS_EXTERIOR_RETURN,
+  ATLANTIS_INTERIOR_SPAWN,
   EXPLORATION_LIMITS,
   getContextualPrompt,
   getGroundHeightAt,
+  getInteriorGroundHeight,
+  getInteriorPrompt,
+  isAtInterdeckLadder,
   isInAtlantisVestibule,
   isInElevatorCabin,
   isNearAtlantisBoardingDoor,
   isNearElevatorDoor,
+  isNearInteriorExitHatch,
+  resolveInteriorMovement,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
 import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
@@ -35,6 +42,8 @@ export function FirstPersonControls() {
   const setPointerLocked = useAppStore((s) => s.setPointerLocked);
   const observationLevel = useAppStore((s) => s.observationLevel);
   const levelTeleportSeq = useAppStore((s) => s.levelTeleportSeq);
+  const enterAtlantisSeq = useAppStore((s) => s.enterAtlantisSeq);
+  const exitAtlantisSeq = useAppStore((s) => s.exitAtlantisSeq);
 
   const keysRef = useRef({
     forward: false,
@@ -67,6 +76,32 @@ export function FirstPersonControls() {
     velocityRef.current.set(0, 0);
   }, [levelTeleportSeq, observationLevel, camera]);
 
+  // Ingreso al interior del Atlantis (ATLANTIS_INTERIOR_SPAWN)
+  useEffect(() => {
+    if (enterAtlantisSeq === 0) return;
+    camera.position.set(
+      ATLANTIS_INTERIOR_SPAWN[0],
+      ATLANTIS_INTERIOR_SPAWN[1] + EXPLORATION_LIMITS.eyeHeight,
+      ATLANTIS_INTERIOR_SPAWN[2]
+    );
+    camera.lookAt(0.5, ATLANTIS_INTERIOR_SPAWN[1] + 1.4, ATLANTIS_INTERIOR_SPAWN[2]);
+    eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
+    velocityRef.current.set(0, 0);
+  }, [enterAtlantisSeq, camera]);
+
+  // Regreso al exterior (White Room) sin perder el estado de la experiencia
+  useEffect(() => {
+    if (exitAtlantisSeq === 0) return;
+    camera.position.set(
+      ATLANTIS_EXTERIOR_RETURN[0],
+      ATLANTIS_EXTERIOR_RETURN[1] + EXPLORATION_LIMITS.eyeHeight,
+      ATLANTIS_EXTERIOR_RETURN[2]
+    );
+    camera.lookAt(-6.0, ATLANTIS_EXTERIOR_RETURN[1] + 1.5, 3.3);
+    eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
+    velocityRef.current.set(0, 0);
+  }, [exitAtlantisSeq, camera]);
+
   useEffect(() => {
     const dom = gl.domElement;
 
@@ -94,6 +129,12 @@ export function FirstPersonControls() {
           break;
         case 'KeyE': {
           const st = useAppStore.getState();
+          if (st.insideAtlantisInterior) {
+            if (isNearInteriorExitHatch(camera.position.x, camera.position.z, st.interiorDeck)) {
+              st.exitAtlantisInterior();
+            }
+            break;
+          }
           if (st.oaaDeployFactor >= 0.96 && isNearAtlantisBoardingDoor(camera.position.x, camera.position.z, st.observationLevel)) {
             st.setBoardingDoorOpen(!st.boardingDoorOpen);
             break;
@@ -106,6 +147,13 @@ export function FirstPersonControls() {
                 st.openElevatorDoors();
               }
             }
+          }
+          break;
+        }
+        case 'KeyF': {
+          const st = useAppStore.getState();
+          if (st.insideAtlantisInterior && isAtInterdeckLadder(camera.position.x, camera.position.z)) {
+            st.setInteriorDeck(st.interiorDeck === 'MIDDECK' ? 'FLIGHT_DECK' : 'MIDDECK');
           }
           break;
         }
@@ -238,45 +286,66 @@ export function FirstPersonControls() {
     if (Math.abs(velocityRef.current.x) > 1e-3 || Math.abs(velocityRef.current.y) > 1e-3) {
       const nextX = camera.position.x + velocityRef.current.x * dt;
       const nextZ = camera.position.z + velocityRef.current.y * dt;
-      const resolved = resolvePlayerMovement(
-        camera.position.x,
-        camera.position.z,
-        nextX,
-        nextZ,
-        state.colliders,
-        state.observationLevel,
-        state.elevatorFloor,
-        state.elevatorDoorsOpen,
-        state.elevatorMoving,
-        state.boardingDoorOpen,
-        state.elevatorDoorFactor,
-        state.oaaDeployFactor
-      );
-      camera.position.x = resolved.x;
-      camera.position.z = resolved.z;
-      if (resolved.nextLevel && resolved.nextLevel !== state.observationLevel) {
-        useAppStore.setState({ observationLevel: resolved.nextLevel });
-      }
-      if (resolved.ridingElevator !== undefined && resolved.ridingElevator !== state.elevatorRiding) {
-        state.setElevatorState({ elevatorRiding: resolved.ridingElevator });
+      if (state.insideAtlantisInterior) {
+        const resolved = resolveInteriorMovement(
+          camera.position.x,
+          camera.position.z,
+          nextX,
+          nextZ,
+          state.interiorDeck
+        );
+        camera.position.x = resolved.x;
+        camera.position.z = resolved.z;
+      } else {
+        const resolved = resolvePlayerMovement(
+          camera.position.x,
+          camera.position.z,
+          nextX,
+          nextZ,
+          state.colliders,
+          state.observationLevel,
+          state.elevatorFloor,
+          state.elevatorDoorsOpen,
+          state.elevatorMoving,
+          state.boardingDoorOpen,
+          state.elevatorDoorFactor,
+          state.oaaDeployFactor
+        );
+        camera.position.x = resolved.x;
+        camera.position.z = resolved.z;
+        if (resolved.nextLevel && resolved.nextLevel !== state.observationLevel) {
+          useAppStore.setState({ observationLevel: resolved.nextLevel });
+        }
+        if (resolved.ridingElevator !== undefined && resolved.ridingElevator !== state.elevatorRiding) {
+          state.setElevatorState({ elevatorRiding: resolved.ridingElevator });
+        }
       }
     }
 
-    // Altura continua del suelo o cabina del elevador
+    // Altura continua del suelo, cabina del elevador o cubiertas del Atlantis
     const liveState = useAppStore.getState();
-    const targetEyeY =
-      getGroundHeightAt(
-        camera.position.x,
-        camera.position.z,
-        liveState.observationLevel,
-        liveState.elevatorY,
-        liveState.elevatorRiding
-      ) + EXPLORATION_LIMITS.eyeHeight;
+    const targetEyeY = liveState.insideAtlantisInterior
+      ? getInteriorGroundHeight(liveState.interiorDeck) + EXPLORATION_LIMITS.eyeHeight
+      : getGroundHeightAt(
+          camera.position.x,
+          camera.position.z,
+          liveState.observationLevel,
+          liveState.elevatorY,
+          liveState.elevatorRiding
+        ) + EXPLORATION_LIMITS.eyeHeight;
 
     if (liveState.elevatorMoving && liveState.elevatorRiding) {
       camera.position.y = targetEyeY;
     } else {
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetEyeY, 12, dt);
+    }
+
+    if (liveState.insideAtlantisInterior) {
+      const intPrompt = getInteriorPrompt(camera.position.x, camera.position.z, liveState.interiorDeck);
+      if (intPrompt !== liveState.stairPrompt) {
+        liveState.setStairPrompt(intPrompt);
+      }
+      return;
     }
 
     // Gestión de estados OCCUPIED / EXIT / CLOSING fuera de movimiento

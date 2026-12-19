@@ -43,6 +43,12 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const oaaDeployed = useAppStore((s) => s.oaaDeployed);
   const setOaaDeployed = useAppStore((s) => s.setOaaDeployed);
   const inAtlantisVestibule = useAppStore((s) => s.inAtlantisVestibule);
+  const insideAtlantisInterior = useAppStore((s) => s.insideAtlantisInterior);
+  const interiorDeck = useAppStore((s) => s.interiorDeck);
+  const interiorAssetStatus = useAppStore((s) => s.interiorAssetStatus);
+  const enterAtlantisInterior = useAppStore((s) => s.enterAtlantisInterior);
+  const exitAtlantisInterior = useAppStore((s) => s.exitAtlantisInterior);
+  const setInteriorDeck = useAppStore((s) => s.setInteriorDeck);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-6">
@@ -126,9 +132,40 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
       </header>
 
       <footer className="flex flex-col items-start gap-2.5">
-        {inAtlantisVestibule && (
-          <div className="pointer-events-auto rounded-lg border border-emerald-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-emerald-300 shadow-lg backdrop-blur-md">
-            Interior del Transbordador Atlantis (STS-61-B) — White Room &amp; Mid-Deck
+        {insideAtlantisInterior && (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-sky-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-sky-200 shadow-lg backdrop-blur-md">
+            <span>
+              Atlantis OV-104 ·{' '}
+              {interiorDeck === 'FLIGHT_DECK' ? 'Flight Deck (1985)' : 'Middeck & Airlock'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setInteriorDeck(interiorDeck === 'MIDDECK' ? 'FLIGHT_DECK' : 'MIDDECK')}
+              className="cursor-pointer rounded bg-sky-400 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-sky-300"
+            >
+              {interiorDeck === 'MIDDECK' ? 'Subir al Flight Deck' : 'Bajar al Middeck'}
+            </button>
+            <button
+              type="button"
+              onClick={exitAtlantisInterior}
+              className="cursor-pointer rounded bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-amber-200"
+            >
+              SALIR AL EXTERIOR
+            </button>
+          </div>
+        )}
+
+        {!insideAtlantisInterior && inAtlantisVestibule && boardingDoorOpen && (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-lg border border-emerald-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-emerald-300 shadow-lg backdrop-blur-md">
+            <span>White Room — Escotilla del Atlantis abierta</span>
+            <button
+              type="button"
+              onClick={enterAtlantisInterior}
+              disabled={interiorAssetStatus === 'loading'}
+              className="cursor-pointer rounded bg-emerald-400 px-3 py-1 text-xs font-bold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-60"
+            >
+              {interiorAssetStatus === 'loading' ? 'CARGANDO INTERIOR...' : 'INGRESAR AL ATLANTIS'}
+            </button>
           </div>
         )}
 

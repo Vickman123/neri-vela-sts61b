@@ -4,7 +4,7 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import * as THREE from 'three';
-import type { ElevatorPhase, ObservationLevelId } from '@/app/store';
+import type { ElevatorPhase, InteriorDeckId, ObservationLevelId } from '@/app/store';
 import { OBSERVATION_LEVELS } from './verticalAccess';
 
 export interface Box2DBounds {
@@ -443,4 +443,50 @@ export function getGroundHeightAt(
     Math.abs(x) <= EXPLORATION_LIMITS.apronHalfX &&
     Math.abs(z) <= EXPLORATION_LIMITS.apronHalfZ;
   return inApron ? EXPLORATION_LIMITS.apronHeight : EXPLORATION_LIMITS.terrainHeight;
+}
+
+export const ATLANTIS_INTERIOR_SPAWN = [-1.45, 41.92, 4.7] as const;
+export const ATLANTIS_EXTERIOR_RETURN = [-3.15, 41.92, 4.3] as const;
+
+export function isNearInteriorExitHatch(x: number, z: number, deck: InteriorDeckId): boolean {
+  return deck === 'MIDDECK' && x <= -1.35 && z >= 4.05 && z <= 5.35;
+}
+
+export function isAtInterdeckLadder(x: number, z: number): boolean {
+  return x >= -0.78 && x <= 0.18 && z >= 4.45 && z <= 5.35;
+}
+
+export function resolveInteriorMovement(
+  _currentX: number,
+  _currentZ: number,
+  nextX: number,
+  nextZ: number,
+  deck: InteriorDeckId
+): { x: number; z: number; collided: boolean } {
+  if (deck === 'FLIGHT_DECK') {
+    const x = Math.max(-1.58, Math.min(1.58, nextX));
+    const z = Math.max(3.7, Math.min(5.15, nextZ));
+    return { x, z, collided: x !== nextX || z !== nextZ };
+  }
+  // MIDDECK walkable bounds (clear of lockers Z<=3.68, dorsal wall Z>=6.0, airlock cylinder X>=0.32)
+  const x = Math.max(-1.88, Math.min(0.3, nextX));
+  const z = Math.max(3.72, Math.min(5.95, nextZ));
+  return { x, z, collided: x !== nextX || z !== nextZ };
+}
+
+export function getInteriorGroundHeight(deck: InteriorDeckId): number {
+  return deck === 'FLIGHT_DECK' ? 44.44 : 41.92;
+}
+
+export function getInteriorPrompt(x: number, z: number, deck: InteriorDeckId): string | null {
+  if (isNearInteriorExitHatch(x, z, deck)) {
+    return '[E] SALIR AL EXTERIOR';
+  }
+  if (isAtInterdeckLadder(x, z)) {
+    return deck === 'MIDDECK' ? '[F] SUBIR AL FLIGHT DECK' : '[F] BAJAR AL MIDDECK';
+  }
+  if (deck === 'MIDDECK' && x >= 0.05 && z >= 4.2 && z <= 5.3) {
+    return 'Airlock STS-61-B (1985) — Esclusa EVA';
+  }
+  return null;
 }
