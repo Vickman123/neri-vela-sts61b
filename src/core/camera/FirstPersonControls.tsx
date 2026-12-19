@@ -17,11 +17,13 @@ import {
   getInteriorGroundHeight,
   getInteriorPrompt,
   isAtInterdeckLadder,
+  isExitingInteriorThreshold,
   isInAtlantisVestibule,
   isInElevatorCabin,
   isNearAtlantisBoardingDoor,
   isNearElevatorDoor,
   isNearInteriorExitHatch,
+  isPastAtlantisThreshold,
   resolveInteriorMovement,
   resolvePlayerMovement,
 } from '@/systems/interaction/collisionSystem';
@@ -105,7 +107,29 @@ export function FirstPersonControls() {
   useEffect(() => {
     const dom = gl.domElement;
 
+    const clearKeys = () => {
+      keysRef.current.forward = false;
+      keysRef.current.backward = false;
+      keysRef.current.left = false;
+      keysRef.current.right = false;
+      keysRef.current.sprint = false;
+      isDraggingRef.current = false;
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) {
+        return;
+      }
+      if (e.code === 'Escape') {
+        clearKeys();
+        if (document.pointerLockElement === dom) {
+          document.exitPointerLock?.();
+        }
+        return;
+      }
+      if (useAppStore.getState().interactionMode === 'PAUSED') return;
+
       switch (e.code) {
         case 'KeyW':
         case 'ArrowUp':
@@ -205,7 +229,7 @@ export function FirstPersonControls() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.target !== dom) return;
       isDraggingRef.current = true;
       if (document.pointerLockElement !== dom && typeof dom.requestPointerLock === 'function') {
         try {
@@ -232,6 +256,7 @@ export function FirstPersonControls() {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('blur', clearKeys);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
     document.addEventListener('pointerlockchange', onPointerLockChange);
@@ -240,6 +265,7 @@ export function FirstPersonControls() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('blur', clearKeys);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
@@ -341,10 +367,29 @@ export function FirstPersonControls() {
     }
 
     if (liveState.insideAtlantisInterior) {
+      // Salida física al cruzar el umbral hacia el White Room con la escotilla abierta
+      if (
+        liveState.hatchState === 'OPEN' &&
+        isExitingInteriorThreshold(camera.position.x, camera.position.z, liveState.interiorDeck)
+      ) {
+        useAppStore.setState({ insideAtlantisInterior: false, interiorDeck: 'MIDDECK' });
+        camera.position.x = -2.45;
+        return;
+      }
       const intPrompt = getInteriorPrompt(camera.position.x, camera.position.z, liveState.interiorDeck);
       if (intPrompt !== liveState.stairPrompt) {
         liveState.setStairPrompt(intPrompt);
       }
+      return;
+    }
+
+    // Entrada física continua al cruzar el umbral de la escotilla abierta (sin teletransporte)
+    if (
+      liveState.hatchState === 'OPEN' &&
+      isPastAtlantisThreshold(camera.position.x, camera.position.z, liveState.observationLevel)
+    ) {
+      useAppStore.setState({ insideAtlantisInterior: true, interiorDeck: 'MIDDECK' });
+      camera.position.x = Math.max(-1.75, camera.position.x);
       return;
     }
 

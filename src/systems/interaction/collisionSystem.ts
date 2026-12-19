@@ -4,7 +4,26 @@
  * Protección de autoría — Uso y reproducción no autorizada prohibida.
  */
 import * as THREE from 'three';
-import type { ElevatorPhase, InteriorDeckId, ObservationLevelId } from '@/app/store';
+import type { ElevatorPhase, ElevatorSystemState, InteriorDeckId, ObservationLevelId } from '@/app/store';
+
+export function mapElevatorPhaseToSystemState(phase: ElevatorPhase): ElevatorSystemState {
+  switch (phase) {
+    case 'OPENING':
+      return 'DOORS_OPENING';
+    case 'CLOSING':
+      return 'DOORS_CLOSING';
+    case 'MOVING':
+      return 'MOVING';
+    case 'ARRIVED':
+      return 'ARRIVING';
+    case 'CLOSED':
+    case 'OPEN':
+    case 'OCCUPIED':
+    case 'EXIT':
+    default:
+      return 'IDLE';
+  }
+}
 import { OBSERVATION_LEVELS } from './verticalAccess';
 
 export interface Box2DBounds {
@@ -448,12 +467,22 @@ export function getGroundHeightAt(
 export const ATLANTIS_INTERIOR_SPAWN = [-1.45, 41.92, 4.7] as const;
 export const ATLANTIS_EXTERIOR_RETURN = [-3.15, 41.92, 4.3] as const;
 
+export function isPastAtlantisThreshold(x: number, z: number, level: ObservationLevelId): boolean {
+  if (level !== 'C') return false;
+  const { lx, lt } = toWhiteRoomLocal(x, z);
+  return lx >= 1.12 && Math.abs(lt) <= 0.85;
+}
+
 export function isNearInteriorExitHatch(x: number, z: number, deck: InteriorDeckId): boolean {
   return deck === 'MIDDECK' && x <= -1.35 && z >= 4.05 && z <= 5.35;
 }
 
+export function isExitingInteriorThreshold(x: number, z: number, deck: InteriorDeckId): boolean {
+  return deck === 'MIDDECK' && x <= -1.86 && z >= 4.15 && z <= 5.25;
+}
+
 export function isAtInterdeckLadder(x: number, z: number): boolean {
-  return x >= -0.78 && x <= 0.18 && z >= 4.45 && z <= 5.35;
+  return x >= -0.95 && x <= 0.3 && z >= 4.3 && z <= 5.45;
 }
 
 export function resolveInteriorMovement(

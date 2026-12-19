@@ -13,6 +13,8 @@ export type CloudQuality = 'low' | 'medium' | 'high';
 export type GraphicsProfile = 'desktop' | 'quest3s';
 export type ObservationLevelId = 'A' | 'B' | 'C';
 export type InteriorDeckId = 'MIDDECK' | 'FLIGHT_DECK';
+export type InteractionMode = 'UI_INTERACTION' | 'WORLD_EXPLORATION' | 'PAUSED';
+export type HatchState = 'CLOSED' | 'OPENING' | 'OPEN' | 'CLOSING';
 export type ElevatorPhase =
   | 'CLOSED'
   | 'OPENING'
@@ -22,6 +24,14 @@ export type ElevatorPhase =
   | 'MOVING'
   | 'ARRIVED'
   | 'EXIT';
+export type ElevatorSystemState =
+  | 'IDLE'
+  | 'CALLING'
+  | 'DOORS_OPENING'
+  | 'DOORS_CLOSING'
+  | 'MOVING'
+  | 'ARRIVING'
+  | 'ERROR';
 
 export interface SceneMetrics {
   fps: number;
@@ -61,6 +71,7 @@ interface AppState {
   colliders: Box2DBounds[];
   moveSpeed: number;
   pointerLocked: boolean;
+  interactionMode: InteractionMode;
   graphicsProfile: GraphicsProfile;
   observationLevel: ObservationLevelId;
   levelTeleportSeq: number;
@@ -76,6 +87,7 @@ interface AppState {
   elevatorPanelOpen: boolean;
   boardingDoorOpen: boolean;
   boardingDoorFactor: number;
+  hatchState: HatchState;
   boardingPrompt: string | null;
   inAtlantisVestibule: boolean;
   oaaDeployed: boolean;
@@ -101,6 +113,7 @@ interface AppState {
   setColliders: (colliders: Box2DBounds[]) => void;
   setMoveSpeed: (speed: number) => void;
   setPointerLocked: (locked: boolean) => void;
+  setInteractionMode: (mode: InteractionMode) => void;
   setGraphicsProfile: (profile: GraphicsProfile) => void;
   requestObservationLevel: (level: ObservationLevelId) => void;
   setStairPrompt: (prompt: string | null) => void;
@@ -119,6 +132,7 @@ interface AppState {
   setBoardingState: (patch: {
     boardingDoorOpen?: boolean;
     boardingDoorFactor?: number;
+    hatchState?: HatchState;
     boardingPrompt?: string | null;
     inAtlantisVestibule?: boolean;
   }) => void;
@@ -154,6 +168,7 @@ export const useAppStore = create<AppState>((set) => ({
   colliders: [],
   moveSpeed: 9,
   pointerLocked: false,
+  interactionMode: 'UI_INTERACTION',
   graphicsProfile: 'desktop',
   observationLevel: 'A',
   levelTeleportSeq: 0,
@@ -169,6 +184,7 @@ export const useAppStore = create<AppState>((set) => ({
   elevatorPanelOpen: false,
   boardingDoorOpen: false,
   boardingDoorFactor: 0,
+  hatchState: 'CLOSED',
   boardingPrompt: null,
   inAtlantisVestibule: false,
   oaaDeployed: true,
@@ -199,7 +215,16 @@ export const useAppStore = create<AppState>((set) => ({
   setActiveCoverSection: (activeCoverSection) => set({ activeCoverSection }),
   setColliders: (colliders) => set({ colliders }),
   setMoveSpeed: (moveSpeed) => set({ moveSpeed: Math.max(3, Math.min(20, moveSpeed)) }),
-  setPointerLocked: (pointerLocked) => set({ pointerLocked }),
+  setPointerLocked: (pointerLocked) =>
+    set((s) => ({
+      pointerLocked,
+      interactionMode: pointerLocked
+        ? 'WORLD_EXPLORATION'
+        : s.interactionMode === 'PAUSED'
+          ? 'PAUSED'
+          : 'UI_INTERACTION',
+    })),
+  setInteractionMode: (interactionMode) => set({ interactionMode }),
   setGraphicsProfile: (graphicsProfile) => set({ graphicsProfile }),
   requestObservationLevel: (observationLevel) =>
     set((s) => ({
@@ -257,7 +282,11 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   setElevatorPhase: (elevatorPhase) => set({ elevatorPhase }),
   setElevatorPanelOpen: (elevatorPanelOpen) => set({ elevatorPanelOpen }),
-  setBoardingDoorOpen: (boardingDoorOpen) => set({ boardingDoorOpen }),
+  setBoardingDoorOpen: (boardingDoorOpen) =>
+    set({
+      boardingDoorOpen,
+      hatchState: boardingDoorOpen ? 'OPENING' : 'CLOSING',
+    }),
   setOaaDeployed: (oaaDeployed) =>
     set((s) => ({
       oaaDeployed,
