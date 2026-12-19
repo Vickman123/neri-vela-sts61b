@@ -51,8 +51,8 @@ export function V18ElevatorController() {
   const cabinPartsRef = useRef<THREE.Object3D[]>([]);
   const doorNorthRef = useRef<THREE.Object3D | null>(null);
   const doorSouthRef = useRef<THREE.Object3D | null>(null);
-  const boardingDoorRef = useRef<THREE.Object3D | null>(null);
-  const boardingDoorInitPosRef = useRef(new THREE.Vector3());
+  const hatchPivotRef = useRef<THREE.Object3D | null>(null);
+  const hatchInitRotYRef = useRef(0);
   const oaaPivotRef = useRef<THREE.Object3D | null>(null);
   const oaaInitRotYRef = useRef(0);
   const upBtnRef = useRef<THREE.Mesh | null>(null);
@@ -79,7 +79,6 @@ export function V18ElevatorController() {
     const parts: THREE.Object3D[] = [];
     let dNorth: THREE.Object3D | null = null;
     let dSouth: THREE.Object3D | null = null;
-    let bDoor: THREE.Object3D | null = null;
 
     scene.traverse((obj) => {
       if (obj.name.startsWith('V18_Elev_Cabin_')) {
@@ -90,8 +89,9 @@ export function V18ElevatorController() {
       } else if (obj.name === 'V18_Elev_Door_S') {
         dSouth = obj;
         parts.push(obj);
-      } else if (obj.name === 'V21_Atlantis_Hatch_Door') {
-        bDoor = obj;
+      } else if (obj.name === 'STS61B_Hatch_Hinge_Pivot') {
+        hatchPivotRef.current = obj;
+        hatchInitRotYRef.current = obj.rotation.y;
       } else if (obj.name === 'STS61B_Access_Pivot') {
         oaaPivotRef.current = obj;
         oaaInitRotYRef.current = obj.rotation.y;
@@ -101,10 +101,6 @@ export function V18ElevatorController() {
     cabinPartsRef.current = parts;
     doorNorthRef.current = dNorth;
     doorSouthRef.current = dSouth;
-    boardingDoorRef.current = bDoor;
-    if (bDoor) {
-      boardingDoorInitPosRef.current.copy((bDoor as THREE.Object3D).position);
-    }
 
     // Sincronizar posición inicial de cabina y puertas con el store
     const st = useAppStore.getState();
@@ -170,16 +166,15 @@ export function V18ElevatorController() {
       doorSouthRef.current.position.z = slide;
     }
 
-    // Animación de escotilla del Atlantis (desliza 1.48 m a lo largo de T_vec del White Room)
+    // Animación articulada de escotilla del Atlantis (bisagra Norte: 0° cerrada -> -105° abierta)
     const targetBoarding = state.boardingDoorOpen ? 1 : 0;
-    let boardingFactor = THREE.MathUtils.damp(state.boardingDoorFactor, targetBoarding, 6, dt);
+    let boardingFactor = THREE.MathUtils.damp(state.boardingDoorFactor, targetBoarding, 5.5, dt);
     if (Math.abs(boardingFactor - targetBoarding) < 0.01) {
       boardingFactor = targetBoarding;
     }
-    if (boardingDoorRef.current) {
-      const slideDist = boardingFactor * 1.48;
-      boardingDoorRef.current.position.x = boardingDoorInitPosRef.current.x + slideDist * 0.4038;
-      boardingDoorRef.current.position.z = boardingDoorInitPosRef.current.z + slideDist * -0.9148;
+    if (hatchPivotRef.current) {
+      hatchPivotRef.current.rotation.y =
+        hatchInitRotYRef.current + boardingFactor * THREE.MathUtils.degToRad(-105);
     }
     if (boardingFactor !== state.boardingDoorFactor) {
       state.setBoardingState({ boardingDoorFactor: boardingFactor });

@@ -149,13 +149,13 @@ function toWhiteRoomLocal(x: number, z: number): { lx: number; lt: number } {
 export function isNearAtlantisBoardingDoor(x: number, z: number, level: ObservationLevelId): boolean {
   if (level !== 'C') return false;
   const { lx, lt } = toWhiteRoomLocal(x, z);
-  return lx >= -1.8 && lx <= 1.2 && Math.abs(lt) <= 1.05;
+  return lx >= 0.0 && lx <= 1.65 && Math.abs(lt) <= 1.0;
 }
 
 export function isInAtlantisVestibule(x: number, z: number, level: ObservationLevelId): boolean {
   if (level !== 'C') return false;
   const { lx, lt } = toWhiteRoomLocal(x, z);
-  return lx >= 0.15 && lx <= 3.65 && Math.abs(lt) <= 1.05;
+  return lx >= 0.25 && lx <= 3.65 && Math.abs(lt) <= 1.05;
 }
 
 export function isInLevelCWalkway(
@@ -176,11 +176,11 @@ export function isInLevelCWalkway(
     const zCenter = -1.66 + t * 4.92;
     if (Math.abs(z - zCenter) <= 1.05) return true;
   }
-  // Umbral frente a la escotilla del White Room
+  // White Room accesible hasta la escotilla física del Atlantis (lx <= 1.00)
   const { lx, lt } = toWhiteRoomLocal(x, z);
-  if (lx >= -1.2 && lx <= -0.05 && Math.abs(lt) <= 0.72) return true;
-  // White Room + Interior del Atlantis (sólo accesible cuando V21_Atlantis_Hatch_Door está abierta)
-  if (boardingDoorOpen && lx >= -0.15 && lx <= 3.55 && Math.abs(lt) <= 0.85) return true;
+  if (lx >= -1.2 && lx <= 1.0 && Math.abs(lt) <= 0.85) return true;
+  // Interior del Atlantis (sólo accesible cuando STS61B_Hatch_Leaf está abierta)
+  if (boardingDoorOpen && lx > 1.0 && lx <= 3.55 && Math.abs(lt) <= 0.85) return true;
   return false;
 }
 
