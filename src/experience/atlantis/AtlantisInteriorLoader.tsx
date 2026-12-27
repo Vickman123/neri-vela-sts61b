@@ -43,7 +43,7 @@ export function AtlantisInteriorLoader() {
     setInteriorAssetStatus('loading');
     const loader = new GLTFLoader();
     loader.load(
-      '/models/atlantis_interior_v01.glb',
+      `${import.meta.env.BASE_URL}models/atlantis_interior_v01.glb`,
       (gltf) => {
         const model = gltf.scene;
         model.name = 'Atlantis_Interior_Root';

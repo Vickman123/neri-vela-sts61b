@@ -163,7 +163,7 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
           className="pointer-events-none relative z-[2] mx-auto mt-2 w-64 sm:w-72 md:absolute md:-bottom-3 md:-left-[1%] md:mt-0 md:w-[42vw] md:max-w-[590px]"
         >
           <img
-            src="/images/layers/neri-vela-portrait-cutout.png"
+            src={`${import.meta.env.BASE_URL}images/layers/neri-vela-portrait-cutout.png`}
             alt="Dr. Rodolfo Neri Vela, Especialista de Carga STS-61-B"
             className="h-auto w-full object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.7)]"
             draggable={false}
@@ -185,7 +185,7 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
             className="cover-steam-plume absolute bottom-[8%] left-[18%] h-32 w-44 rounded-full bg-[radial-gradient(circle,_rgba(255,244,224,0.5)_0%,_transparent_70%)] blur-lg"
           />
           <img
-            src="/images/layers/atlantis-launch-pad-cutout.png"
+            src={`${import.meta.env.BASE_URL}images/layers/atlantis-launch-pad-cutout.png`}
             alt="Transbordador espacial Atlantis en plataforma de lanzamiento LC-39A"
             className="relative h-auto w-full object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
             draggable={false}
@@ -202,7 +202,7 @@ export function StartScreen({ onStartDesktop, onStartVR }: StartScreenProps) {
           {/* Capa C: Parche oficial STS-61-B */}
           <div ref={patchRef} className="cover-patch-glow mb-3 w-28 sm:w-36 md:w-40">
             <img
-              src="/images/sts61b-patch.png"
+              src={`${import.meta.env.BASE_URL}images/sts61b-patch.png`}
               alt="Parche oficial de la misión NASA STS-61-B"
               className="h-auto w-full object-contain"
               draggable={false}
