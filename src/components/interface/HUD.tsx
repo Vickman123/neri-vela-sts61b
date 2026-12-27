@@ -7,6 +7,7 @@ import { Activity, ArrowLeft, CheckCircle2, Glasses, Layers, LogOut, Sliders } f
 import { useAppStore, type ObservationLevelId } from '@/app/store';
 import { MISSION_METADATA } from '@/data/missionInfo';
 import { OBSERVATION_LEVELS } from '@/systems/interaction/verticalAccess';
+import { mapElevatorPhaseToSystemState } from '@/systems/interaction/collisionSystem';
 import { formatNumber } from '@/utils/formatters';
 import { MetricsPanel } from './MetricsPanel';
 
@@ -24,7 +25,7 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const xrSessionActive = useAppStore((s) => s.xrSessionActive);
   const showMetricsPanel = useAppStore((s) => s.showMetricsPanel);
   const toggleMetricsPanel = useAppStore((s) => s.toggleMetricsPanel);
-  const pointerLocked = useAppStore((s) => s.pointerLocked);
+  const interactionMode = useAppStore((s) => s.interactionMode);
   const moveSpeed = useAppStore((s) => s.moveSpeed);
   const setMoveSpeed = useAppStore((s) => s.setMoveSpeed);
   const graphicsProfile = useAppStore((s) => s.graphicsProfile);
@@ -36,6 +37,8 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
   const elevatorTargetFloor = useAppStore((s) => s.elevatorTargetFloor);
   const elevatorMoving = useAppStore((s) => s.elevatorMoving);
   const elevatorPhase = useAppStore((s) => s.elevatorPhase);
+  const elevatorSystemState = mapElevatorPhaseToSystemState(elevatorPhase);
+  const hatchState = useAppStore((s) => s.hatchState);
   const openElevatorDoors = useAppStore((s) => s.openElevatorDoors);
   const callElevatorTo = useAppStore((s) => s.callElevatorTo);
   const boardingDoorOpen = useAppStore((s) => s.boardingDoorOpen);
@@ -169,14 +172,15 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
           </div>
         )}
 
-        {(stairPrompt || elevatorMoving) && (
+        {(stairPrompt || elevatorMoving) && !(insideAtlantisInterior && stairPrompt === '[E] SALIR AL EXTERIOR') && (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/45 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold tracking-wider text-amber-200 shadow-lg backdrop-blur-md">
             {elevatorMoving ? (
-              <span>{`Elevador FSS · Piso ${elevatorFloor} → ${elevatorTargetFloor}`}</span>
+              <span>{`Elevador FSS (${elevatorSystemState}) · Piso ${elevatorFloor} → ${elevatorTargetFloor}`}</span>
             ) : stairPrompt === '[E] ABRIR ELEVADOR' || stairPrompt === '[E] LLAMAR ELEVADOR' ? (
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
                   if (elevatorFloor !== observationLevel) {
                     callElevatorTo(observationLevel);
                   } else if (elevatorPhase === 'CLOSED' || elevatorPhase === 'EXIT') {
@@ -185,15 +189,18 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
                 }}
                 className="cursor-pointer rounded bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-amber-200"
               >
-                {stairPrompt} (Clic aquí)
+                {stairPrompt} · Cabina en Piso {elevatorFloor} ({elevatorSystemState})
               </button>
             ) : stairPrompt === '[E] ABRIR ESCOTILLA' || stairPrompt === '[E] CERRAR ESCOTILLA' ? (
               <button
                 type="button"
-                onClick={() => setBoardingDoorOpen(!boardingDoorOpen)}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setBoardingDoorOpen(!boardingDoorOpen);
+                }}
                 className="cursor-pointer rounded bg-emerald-400 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-emerald-300"
               >
-                {stairPrompt} (Clic aquí)
+                {stairPrompt} ({hatchState})
               </button>
             ) : (
               <span>{stairPrompt}</span>
@@ -205,24 +212,8 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
         <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-950/80 px-3.5 py-2 text-xs text-slate-300 backdrop-blur-md">
           <span className="inline-flex items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 text-sky-400" />
-            W A S D: Caminar · Shift: Correr ·{' '}
-            {pointerLocked ? 'ESC: Liberar cursor' : 'Clic en escena: Controlar cámara'}
+            {interactionMode === 'WORLD_EXPLORATION' ? 'Exploración (ESC: Liberar)' : 'Interfaz (Clic en escena: Cámara)'}
           </span>
-
-          <div className="h-3.5 w-px bg-slate-800" />
-
-          <button
-            type="button"
-            onClick={() => setOaaDeployed(!oaaDeployed)}
-            className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
-              oaaDeployed
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'
-                : 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40 hover:bg-amber-500/30'
-            }`}
-            title="Alternar estado retráctil del Brazo de Acceso OAA (Tecla R)"
-          >
-            [R] OAA: {oaaDeployed ? 'Desplegado' : 'Recogido'}
-          </button>
 
           <div className="h-3.5 w-px bg-slate-800" />
 
@@ -233,7 +224,10 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
                 key={lvl}
                 type="button"
                 title={OBSERVATION_LEVELS[lvl].label}
-                onClick={() => requestObservationLevel(lvl)}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  requestObservationLevel(lvl);
+                }}
                 className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition ${
                   observationLevel === lvl
                     ? 'bg-amber-300 text-slate-950'
@@ -249,7 +243,10 @@ export function HUD({ onExitToMenu, onEnterVR, onExitVR, vrError }: HUDProps) {
 
           <button
             type="button"
-            onClick={() => setOaaDeployed(!oaaDeployed)}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setOaaDeployed(!oaaDeployed);
+            }}
             className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition ${
               oaaDeployed
                 ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'

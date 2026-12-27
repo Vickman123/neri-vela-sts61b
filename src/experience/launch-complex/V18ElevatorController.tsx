@@ -176,8 +176,18 @@ export function V18ElevatorController() {
       hatchPivotRef.current.rotation.y =
         hatchInitRotYRef.current + boardingFactor * THREE.MathUtils.degToRad(-105);
     }
-    if (boardingFactor !== state.boardingDoorFactor) {
-      state.setBoardingState({ boardingDoorFactor: boardingFactor });
+    const nextHatchState = state.boardingDoorOpen
+      ? boardingFactor >= 0.98
+        ? 'OPEN'
+        : 'OPENING'
+      : boardingFactor <= 0.02
+        ? 'CLOSED'
+        : 'CLOSING';
+    if (boardingFactor !== state.boardingDoorFactor || nextHatchState !== state.hatchState) {
+      state.setBoardingState({
+        boardingDoorFactor: boardingFactor,
+        hatchState: nextHatchState,
+      });
     }
 
     // Sistema retráctil del OAA + White Room (ESTADO 1 RECOGIDO: -68° / ESTADO 2 DESPLEGADO: 0°)
